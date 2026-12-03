@@ -155,7 +155,7 @@ Le cas de la suppression d'Alice est intéressant. La clé étrangère protège 
 
 ![Suppression d'un client ayant des commandes](captures/tp1_25_test_suppression_client.jpg)
 
-Ces règles sont appliquées par le serveur, donc elles fonctionnent quel que soit l'outil utilisé pour écrire dans la base.
+Ces règles sont appliquées par le serveur, donc elles fonctionnent quel que soit l'outil utilisé pour écrire dans la base. Elles protègent l'intégrité des données, l'un des trois objectifs vus en cours avec la confidentialité et la disponibilité. La confidentialité sera traitée au TP2 avec les rôles, et la disponibilité aux TP3 et TP5.
 
 ## Étape 10 : annuler une modification
 

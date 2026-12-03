@@ -82,7 +82,7 @@ $ docker compose exec -T postgres pg_isready -h 127.0.0.1 -U nova_monitor -d nov
 127.0.0.1:5432 - accepting connections
 ```
 
-`pg_isready` indique seulement que le serveur accepte les connexions. Il ne vérifie pas le mot de passe ni les droits. La vraie connexion de `nova_monitor` dans pgAdmin, visible sur la capture de la session C, prouve que l'authentification fonctionne.
+`pg_isready` indique seulement que le serveur accepte les connexions. Il ne vérifie pas le mot de passe ni les droits. La vraie connexion de `nova_monitor` dans pgAdmin, visible sur la capture de la session C, prouve que l'authentification fonctionne. Une base disponible n'est pas forcément performante : elle peut accepter les connexions et répondre lentement. C'est pour ça qu'il faut aussi surveiller les requêtes longues et les blocages.
 
 ## Étape 6 : tableau d'alertes
 
@@ -317,7 +317,7 @@ Le symptôme, c'est la session B qui ne se termine pas. En regardant seulement B
 | Disque plein | suivre l'espace libre et la taille de la base | administrateur système | moins de 20 % libre | libérer de la place ou déplacer les données sur un volume dédié |
 | Sauvegarde trop ancienne | automatiser le `pg_dump` du TP3 et tester la restauration chaque mois | administrateur système | dernière sauvegarde de plus de 26 h | relancer la sauvegarde et chercher la cause de l'échec |
 | Trop de connexions | limiter les connexions de `nova_app` et utiliser un pool | DBA et développeurs | plus de 80 % de `max_connections` | trouver l'application responsable et fermer les sessions inutiles |
-| Supervision manuelle | passer à un outil comme Prometheus et Grafana, qui garde l'historique et envoie les alertes | exploitation | aucune mesure reçue depuis 1 min | traiter la perte de supervision comme un incident |
+| Supervision manuelle | passer à un outil comme Prometheus et Grafana, qui garde l'historique et envoie les alertes, sans utiliser d'identifiant de client ou de commande comme label pour ne pas créer trop de séries | exploitation | aucune mesure reçue depuis 1 min | traiter la perte de supervision comme un incident |
 
 ## Questions de compréhension
 

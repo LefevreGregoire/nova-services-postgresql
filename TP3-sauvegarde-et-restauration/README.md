@@ -118,6 +118,8 @@ else echo "Échec de la restauration"; fi
 
 La restauration a pris moins d'une seconde (`preuves/08_restauration_mesuree.txt`).
 
+L'option `--clean --if-exists` supprime puis recrée les objets dans la base cible, ce qui écrase leurs données. Ici la base `nova_services_restauree` venait d'être créée et était vide, donc ça n'a rien effacé. C'est une raison de plus pour toujours restaurer dans une base distincte et jamais dans `nova_services` directement.
+
 J'ai ensuite refait les contrôles de l'étape 3 sur la base restaurée.
 
 | Contrôle | Référence | Base restaurée |
@@ -189,7 +191,9 @@ Objectif : remettre en service la base `nova_services` à partir d'une sauvegard
 
 ## Limites de la méthode
 
-Une sauvegarde faite à 8 h ne permet pas de revenir à 10 h 29 si l'erreur a eu lieu à 10 h 30 : on retrouve l'état de 8 h et on perd tout ce qui a été fait entre-temps. Pour revenir à un instant précis, il faut une sauvegarde physique avec `pg_basebackup` et l'archivage des journaux WAL. C'est ce qu'on appelle le PITR.
+Une sauvegarde faite à 8 h ne permet pas de revenir à 10 h 29 si l'erreur a eu lieu à 10 h 30 : on retrouve l'état de 8 h et on perd tout ce qui a été fait entre-temps. Pour revenir à un instant précis, il faut une sauvegarde physique avec `pg_basebackup` faite avant 10 h 29, une suite continue de journaux WAL archivés qui couvre la période, et une cible de récupération (10 h 29). C'est ce qu'on appelle le PITR. Un fichier `pg_dump` ne peut pas servir de point de départ à ce type de restauration.
+
+La réplication ne remplace pas non plus une sauvegarde : une suppression faite par erreur sur le serveur principal est aussi copiée sur la réplique.
 
 ## Bonus : sauvegarde avec pgAdmin
 

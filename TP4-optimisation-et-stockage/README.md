@@ -6,7 +6,7 @@ Le but de ce TP est de mesurer l'effet des index sur des requêtes fréquentes, 
 
 Tout le SQL a été exécuté dans le Query Tool de pgAdmin, avec le compte `nova_admin` sur la base `nova_services`. Le terminal m'a servi uniquement pour Docker (`preuves/`).
 
-Pour chaque mesure, j'ai lancé la requête une première fois sans la compter, puis trois fois de suite. Je garde la médiane des trois temps d'exécution.
+J'ai suivi la démarche vue en cours : observer, formuler une hypothèse, modifier un seul élément, puis mesurer à nouveau. Pour chaque mesure, j'ai lancé la requête une première fois sans la compter, puis trois fois de suite dans les mêmes conditions. Je garde la médiane des trois temps d'exécution, et je compare aussi le type de parcours, le nombre de lignes lues et le nombre de blocs.
 
 ## Étapes 1 à 3 : préparation des données
 
@@ -22,7 +22,7 @@ Après un `ANALYZE`, la table occupe 43 MB et les index 4 408 kB, soit 48 MB au 
 
 ![Taille initiale](captures/tp4_01_taille_initiale.jpg)
 
-Il y a déjà de l'espace occupé par les index alors que je n'en ai créé aucun. La clé primaire crée automatiquement un index unique sur `id`.
+Il y a déjà de l'espace occupé par les index alors que je n'en ai créé aucun. La clé primaire crée automatiquement un index B-tree unique sur `id`. La taille de la table et celle des index donnent bien le total, aux arrondis près, car `pg_total_relation_size` est la somme de `pg_table_size` et de `pg_indexes_size`.
 
 ## Étape 5 : EXPLAIN et EXPLAIN ANALYZE
 
@@ -104,7 +104,7 @@ ORDER BY date_commande DESC
 LIMIT 5;
 ```
 
-Avec l'index simple, PostgreSQL retrouve les 200 commandes du client, écarte les 99 d'avant juillet, puis trie les 101 restantes pour garder 5 lignes.
+Avec l'index simple, PostgreSQL retrouve les 200 commandes du client, écarte les 99 d'avant juillet, puis trie les 101 restantes pour garder 5 lignes. Le `LIMIT 5` n'empêche donc pas de lire des centaines de lignes : il faut tout trier avant de savoir quelles sont les 5 plus récentes.
 
 ```
 Limit  (actual time=0.391..0.393 rows=5)
@@ -149,7 +149,7 @@ Execution Time: 0.056 ms
 | Blocs lus | 203 | 8 |
 | Lignes lues dans la table | 200 | 5 |
 
-Les lignes sont déjà rangées par client puis par date dans l'index. PostgreSQL les lit dans le bon ordre et s'arrête après 5. Le gain en temps est d'environ 6 fois, et surtout il y a 25 fois moins de blocs lus.
+Mon hypothèse était qu'un index sur le client et la date permettrait d'éviter le tri et de s'arrêter après 5 lignes. Le nouveau plan le confirme : les lignes sont déjà rangées par client puis par date dans l'index. PostgreSQL les lit dans le bon ordre et s'arrête après 5. Le gain en temps est d'environ 6 fois, et surtout il y a 25 fois moins de blocs lus.
 
 ## Étape 10 : un index qui n'aide pas
 
@@ -180,7 +180,7 @@ L'index composé commence par `client_id`, donc il peut aussi servir pour une re
 
 ## Étape 12 : maintenance
 
-L'autovacuum est activé. J'ai lancé `VACUUM (ANALYZE)` sur la table, et il s'est terminé sans erreur. `ANALYZE` met à jour les statistiques du planificateur. `VACUUM` permet de réutiliser la place des anciennes versions de lignes.
+L'autovacuum est activé. J'ai lancé `VACUUM (ANALYZE)` sur la table, et il s'est terminé sans erreur. `ANALYZE` met à jour les statistiques du planificateur. `VACUUM` permet de réutiliser la place des anciennes versions de lignes, mais il ne réduit pas forcément la taille du fichier. Pour ça il faudrait `VACUUM FULL`, qui réécrit toute la table avec un verrou exclusif. Il doit donc être planifié pendant une période de maintenance.
 
 ## Étapes 13 et 14 : emplacement de stockage et tablespace
 

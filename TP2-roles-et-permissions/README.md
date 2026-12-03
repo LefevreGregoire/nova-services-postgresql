@@ -2,7 +2,7 @@
 
 ## Objectif
 
-Le but de ce TP est de donner à chaque utilisateur de la base `nova_services` uniquement les droits dont il a besoin. Il y a deux profils : une analyste, Alice, qui doit seulement consulter les données, et l'application commerciale, qui doit pouvoir enregistrer des commandes sans toucher au catalogue.
+Le but de ce TP est d'appliquer le principe du moindre privilège : chaque utilisateur de la base `nova_services` ne reçoit que les droits dont il a besoin. Chaque personne et chaque application a son propre compte, ce qui évite les comptes partagés et permet de savoir qui a fait quoi. Il y a deux profils : une analyste, Alice, qui doit seulement consulter les données, et l'application commerciale, qui doit pouvoir enregistrer des commandes sans toucher au catalogue.
 
 Le script des rôles et des permissions est dans `sql/04_roles_permissions.sql`. Il ne contient aucun mot de passe. Je les ai définis à part et ils sont uniquement dans le fichier `.env`, qui n'est pas versionné.
 
