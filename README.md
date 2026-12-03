@@ -42,10 +42,3 @@ Ordre des scripts :
 2. `TP1-…/sql/02_donnees.sql`
 3. `TP2-…/sql/04_roles_permissions.sql` (les mots de passe des comptes se définissent séparément)
 4. `TP5-…/sql/05_supervision.sql`
-
-## Sécurité
-
-- Les énoncés PDF des TP (documents de l'école) ne sont pas inclus.
-- `.env`, les sauvegardes (`backups/`, `*.dump`) et les volumes Docker **ne sont pas versionnés** (voir `.gitignore`).
-- Aucun mot de passe n'apparaît dans les scripts, les comptes rendus ou les preuves.
-- Les sauvegardes du TP3 sont produites localement dans `backups/` (droits `700`, fichiers en `600`).
