@@ -1,8 +1,3 @@
--- =====================================================================
--- TP5 — Tableau d'alertes (compte nova_monitor)
--- Usage : Query Tool pgAdmin (serveur « Nova — Supervision »), relancer
--- la requête à chaque contrôle (pgAdmin n'a pas d'équivalent à \watch)
--- =====================================================================
 WITH sessions AS (
     SELECT
         pid,

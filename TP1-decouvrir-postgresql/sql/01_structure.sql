@@ -1,8 +1,3 @@
--- =====================================================================
--- TP1 — Structure de la base nova_services (schéma ventes)
--- Connexion : nova_admin, base nova_services
--- Prévu pour une base neuve : ne pas relancer si les objets existent.
--- =====================================================================
 BEGIN;
 
 CREATE SCHEMA ventes;
