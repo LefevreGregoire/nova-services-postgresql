@@ -3,7 +3,6 @@
 - Entreprise : Nova Services
 - Base : `nova_services`
 - Instance : PostgreSQL 17.12 (Docker)
-- Date : 03/12/2026
 
 Outil utilisé : toutes les commandes SQL ont été exécutées dans le Query Tool de pgAdmin 4 (http://127.0.0.1:8085). Le terminal n'a servi qu'aux commandes qui ne sont pas du SQL : `pg_isready`, `df`, `docker stats`, `docker compose logs`, `ls backups/`.
 
@@ -327,7 +326,7 @@ Taille de la base : `nova_services` occupe 63 MB. L'essentiel vient de `atelier_
 
 | Schéma | Table | Lignes vivantes (est.) | Anciennes versions (est.) | last_vacuum | last_autovacuum | last_analyze | last_autoanalyze |
 |---|---|---|---|---|---|---|---|
-| atelier_perf | commandes | 200 000 | 0 | 30/11 14:06 | 30/11 14:02 | 30/11 14:06 | 30/11 14:02 |
+| atelier_perf | commandes | 200 000 | 0 | 14:06 | 14:02 | 14:06 | 14:02 |
 | ventes | lignes_commande | 7 | 2 | - | - | - | - |
 | ventes | clients | 6 | 4 | - | - | - | - |
 | ventes | produits | 5 | 10 | - | - | - | - |
@@ -352,7 +351,7 @@ nova-services-db-postgres-1   0.00%   42.68MiB / 30.13GiB   0.14%
 
 `pg_database_size` donne la place utilisée par la base, pas l'espace libre du disque : les deux mesures se complètent.
 
-Ancienneté de la sauvegarde : la dernière sauvegarde (`backups/nova_services_20261130_144031.dump`, TP3) date du 30/11 à 14:40, soit 3 jours. Avec une stratégie quotidienne, cet indicateur serait en alerte.
+Ancienneté de la sauvegarde : la dernière sauvegarde (`backups/nova_services_20261130_144031.dump`, TP3) a été faite pendant le TP3, plusieurs jours avant ce TP. Avec une stratégie quotidienne, cet indicateur serait en alerte.
 
 ## 13. Journaux (étape 13)
 
@@ -375,7 +374,7 @@ Points à retenir :
 
 | Élément | Réponse |
 |---|---|
-| Identifiant | INC-TP5-01, 03/12/2026 |
+| Identifiant | INC-TP5-01 |
 | Symptôme | La modification du stock du produit « Clavier » par l'application reste en attente, sans erreur ni résultat (« Waiting for the query to complete… ») |
 | Détection | Tableau d'alertes relancé depuis la session de supervision : « Sessions bloquées = 1 » et « Requêtes actives > 10 s = 1 », puis « Transactions inactives > 30 s = 1 » |
 | Heure de détection | 10:40:27 UTC (premier contrôle après le lancement de l'`UPDATE` de B, vers 10:40:15). Diagnostic confirmé à 10:41:07 (`pg_blocking_pids`) et avec `pg_locks` |

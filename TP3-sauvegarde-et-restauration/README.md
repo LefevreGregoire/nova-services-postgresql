@@ -2,7 +2,6 @@
 
 - Entreprise : Nova Services
 - Instance : PostgreSQL 17 (Docker Compose)
-- Date : 30/11/2026
 
 Outil utilisé : SQL dans le Query Tool de pgAdmin (captures `captures/tp3_*.jpg`). Terminal uniquement pour `pg_dump`, `pg_restore`, `sha256sum` et `pg_dumpall` (sorties dans `preuves/`).
 Archives produites (hors Git, dossier `backups/` en `700`, fichiers en `600`) :
@@ -137,7 +136,7 @@ GRANT CONNECT ON DATABASE nova_services_restauree TO nova_lecture, nova_applicat
 - Étape 8 : ajout dans la copie du client `Client apres sauvegarde` (`apres-sauvegarde-tp3@example.com`, id 9). La vérification renvoie 1 ligne.
   - Cette ligne pourra-t-elle être récupérée depuis la sauvegarde de l'étape 4 ? Non. Elle a été créée après la sauvegarde de 14:40:31, donc elle n'est pas dans l'archive.
 - Étape 9 : le bloc `DO $tp3$ … DELETE FROM ventes.lignes_commande` a été exécuté dans `nova_services_incident` après le contrôle de `current_database()`. Il reste 0 ligne de commande et 5 commandes.
-- Heure de l'incident : 30/11/2026 à 14:43 (relevée à 14:43:29 CET). Preuve : `07_incident.txt`, qui montre aussi que `nova_services` est intacte (6 lignes de commande).
+- Heure de l'incident : 14:43 (relevée à 14:43:29 CET). Preuve : `07_incident.txt`, qui montre aussi que `nova_services` est intacte (6 lignes de commande).
 
 ## 7. Restauration et vérifications (étapes 10 à 12)
 
@@ -208,7 +207,7 @@ Connexion réelle d'Alice sur la base restaurée (étape 12.2) : connexion pgAdm
 | Contrôle | Résultat |
 |---|---|
 | Sauvegarde utilisée | `backups/nova_services_20261130_144031.dump` (sha256 OK) |
-| Heure de l'incident | 30/11/2026, 14:43 (relevée à 14:43:29 CET) |
+| Heure de l'incident | 14:43 (relevée à 14:43:29 CET) |
 | Durée de pg_restore | 0 s affichée (0,27 s en mesure fine) |
 | Heure de fin des vérifications | 14:45:51 CET |
 | Nombres de lignes conformes | Oui |

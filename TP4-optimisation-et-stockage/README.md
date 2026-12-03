@@ -3,7 +3,6 @@
 - Entreprise : Nova Services
 - Base : `nova_services`, schéma `atelier_perf`
 - Instance : PostgreSQL 17.12 (Docker)
-- Date : 30/11/2026
 
 Outil utilisé : pgAdmin 4. Tout le SQL a été exécuté dans le Query Tool `nova_services` / `nova_admin`.
 
@@ -12,7 +11,7 @@ Preuves :
 - `preuves/` : sorties terminal, uniquement pour les commandes Docker (volume, `du`, `ls`).
 
 Protocole de mesure (pgAdmin) : pour chaque requête, une exécution de préparation (non comptée) puis trois exécutions mesurées avec le bouton Execute. On relève l'`Execution Time` affiché sur la dernière ligne du plan, puis on calcule la médiane. La capture montre le plan de la 3ᵉ exécution.
-Les mesures ont été refaites le 03/12/2026 à partir de l'état initial : les deux index ont été supprimés, puis `ANALYZE` a été lancé (capture `tp4_02a_suppression_index_etat_initial.jpg`). Les temps diffèrent donc un peu de ceux du 30/11, mais les plans et les blocs sont identiques.
+Les mesures ont été refaites dans pgAdmin à partir de l'état initial : les deux index ont été supprimés, puis `ANALYZE` a été lancé (capture `tp4_02a_suppression_index_etat_initial.jpg`). Les temps diffèrent un peu de ceux de la première série, mais les plans et les blocs sont identiques.
 
 ![tp4_02a_suppression_index_etat_initial](captures/tp4_02a_suppression_index_etat_initial.jpg)
 
@@ -145,7 +144,7 @@ Execution Time: 0.056 ms
 | Blocs | 203 | 8 |
 | Lignes lues dans la table | 200 (dont 99 écartées) | 5 |
 
-Le plan a changé de nature. Les deux conditions (`client_id`, puis la plage de dates) sont dans l'`Index Cond`. L'index fournit directement les lignes dans l'ordre `date_commande DESC`, et PostgreSQL s'arrête après 5 lignes. Résultat : plus de tri, 8 blocs lus au lieu de 203, et un gain d'environ 6 fois sur la médiane (0,342 / 0,058). Le gain relatif est plus faible qu'au 30/11 parce que le cas « index simple » est lui-même déjà très rapide une fois les pages en cache ; c'est la réduction des blocs lus (÷ 25) qui compte sur une base chargée.
+Le plan a changé de nature. Les deux conditions (`client_id`, puis la plage de dates) sont dans l'`Index Cond`. L'index fournit directement les lignes dans l'ordre `date_commande DESC`, et PostgreSQL s'arrête après 5 lignes. Résultat : plus de tri, 8 blocs lus au lieu de 203, et un gain d'environ 6 fois sur la médiane (0,342 / 0,058). Le gain relatif est plus faible que lors de la première série parce que le cas « index simple » est lui-même déjà très rapide une fois les pages en cache ; c'est la réduction des blocs lus (25 fois moins) qui compte sur une base chargée.
 
 ## 6. Quand un index n'aide pas (étape 10)
 
@@ -157,7 +156,7 @@ L'index sur `client_id` peut-il éviter de lire les montants de toutes les ligne
 
 ## 7. Coût des index (étape 11)
 
-Capture : `tp4_07_taille_apres_index.jpg` (index recréés le 03/12, tailles identiques).
+Capture : `tp4_07_taille_apres_index.jpg` (index recréés, tailles identiques).
 
 ![tp4_07_taille_apres_index](captures/tp4_07_taille_apres_index.jpg)
 
@@ -289,7 +288,7 @@ Mesures à faire avant de déplacer des données :
 8. Quels sont les coûts d'un index ?
    L'espace disque et mémoire (+7,4 MB ici), la maintenance à chaque `INSERT`, `UPDATE` de colonne indexée ou `DELETE` (avec VACUUM), le temps et le verrou pendant la création, et du travail en plus pour le planificateur et les sauvegardes et restaurations.
 9. Pourquoi répéter les mesures ?
-   Une mesure isolée varie selon le cache (le 30/11, la 1re exécution à froid donnait 21,6 ms contre environ 13 ms ensuite ; le 03/12, la préparation de `SUM` a pris 25,0 ms contre 18 à 19,5 ms ensuite), la charge de la machine et le parallélisme. La médiane de plusieurs exécutions donne une valeur représentative et écarte les valeurs aberrantes.
+   Une mesure isolée varie selon le cache (lors de la première série, la 1re exécution à froid donnait 21,6 ms contre environ 13 ms ensuite ; dans la seconde, la préparation de `SUM` a pris 25,0 ms contre 18 à 19,5 ms ensuite), la charge de la machine et le parallélisme. La médiane de plusieurs exécutions donne une valeur représentative et écarte les valeurs aberrantes.
 10. Deux volumes Docker correspondent-ils nécessairement à deux disques ?
     Non. Par défaut, ce sont deux répertoires sous `/var/lib/docker/volumes` sur le même système de fichiers de l'hôte. Pour avoir des supports distincts, il faut monter explicitement des disques différents (bind mount ou driver de volume).
 11. Déplacer une table déplace-t-il automatiquement ses index ?

@@ -3,7 +3,6 @@
 - Entreprise : Nova Services
 - Base : `nova_services`, schéma `ventes`
 - Instance : PostgreSQL 17.12 et pgAdmin 4 (Docker Compose)
-- Date : 26/11/2026 (mise en place), complété et vérifié le 03/12/2026
 
 Livrables :
 - [`../compose.yaml`](../compose.yaml) : environnement Docker (à la racine du dépôt).
@@ -76,9 +75,9 @@ Le prix du catalogue change dans le temps (promotions, hausses). La ligne de com
 
 ## 5. Données fictives (étape 6)
 
-Script : `sql/02_donnees.sql`, exécuté une seule fois le 26/11. Capture : `tp1_02_quatre_tables_comptages.jpg`.
+Script : `sql/02_donnees.sql`, exécuté une seule fois. Capture : `tp1_02_quatre_tables_comptages.jpg`.
 
-| Table | Attendu après l'import | Observé le 03/12 |
+| Table | Attendu après l'import | Observé |
 |---|---|---|
 | clients | 5 | 6 (5 + Farid Moreau, étape 8) |
 | produits | 5 | 5 |
