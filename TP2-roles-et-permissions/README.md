@@ -49,25 +49,61 @@ Toutes ses tentatives d'écriture sont refusées. Par exemple, l'insertion d'un 
 
 ![Insertion refusée pour Alice](captures/tp2_02_alice_insertion_refusee.jpg)
 
-La modification et la suppression sont refusées de la même façon. Ces tests sont dans les captures `tp2_03` et `tp2_04`.
+La modification et la suppression sont refusées de la même façon.
+
+![Modification refusée pour Alice](captures/tp2_03_alice_modification_refusee.jpg)
+
+![Suppression refusée pour Alice](captures/tp2_04_alice_suppression_refusee.jpg)
+
+Alice ne peut pas non plus créer de table dans le schéma `ventes`.
+
+![Création de table refusée pour Alice](captures/tp2_26_alice_creation_table_refusee.jpg)
 
 ## Étape 8 : tests avec le compte de l'application
 
-J'ai fait les tests de l'application dans une transaction que j'ai annulée à la fin avec `ROLLBACK`, pour ne pas modifier les données. Dans cette transaction, l'application a pu ajouter un client, une commande et une ligne de commande. Elle a aussi pu passer le stock du clavier de 40 à 41.
+J'ai fait les tests de l'application dans une transaction que j'ai annulée à la fin avec `ROLLBACK`, pour ne pas modifier les données. Dans cette transaction, l'application a pu ajouter un client, puis une commande et une ligne de commande.
+
+![Insertion d'un client par l'application](captures/tp2_07_application_insertion_client.jpg)
+
+![Insertion d'une commande et d'une ligne](captures/tp2_08_application_commande_ligne.jpg)
+
+Elle a aussi pu passer le stock du clavier de 40 à 41.
 
 ![Modification du stock autorisée](captures/tp2_09_application_stock_autorise.jpg)
 
-Après le `ROLLBACK`, le stock est revenu à 40 et le client de test n'existe plus (capture `tp2_10`).
+Après le `ROLLBACK`, le stock est revenu à 40 et le client de test n'existe plus.
+
+![Vérification après le ROLLBACK](captures/tp2_10_application_rollback_verification.jpg)
+
+La modification du statut d'une commande est aussi autorisée. La requête renvoie `UPDATE 0` car la commande ciblée n'existait plus après le `ROLLBACK`, mais il n'y a pas d'erreur de permission.
+
+![Modification du statut autorisée](captures/tp2_11_application_statut_autorise.jpg)
 
 En revanche, la modification du prix est refusée, car l'application n'a pas le droit `UPDATE` sur cette colonne.
 
 ![Modification du prix refusée](captures/tp2_12_application_prix_refuse.jpg)
 
-La suppression d'une commande est aussi refusée (capture `tp2_15`). J'ai fait deux tests en plus : changer le client d'une commande et ajouter un produit au catalogue. Les deux sont refusés, ce qui est le comportement voulu.
+La suppression d'une commande est aussi refusée.
+
+![Suppression refusée pour l'application](captures/tp2_15_application_suppression_refusee.jpg)
+
+J'ai fait deux tests en plus : changer le client d'une commande et ajouter un produit au catalogue. Les deux sont refusés, ce qui est le comportement voulu.
+
+![Changement de client refusé](captures/tp2_13_application_client_commande_refuse.jpg)
+
+![Ajout de produit refusé](captures/tp2_14_application_ajout_produit_refuse.jpg)
 
 ## Étape 9 : protection de la structure
 
-Avec le compte administrateur, j'ai créé une table de test `ventes.tp2_test_suppression`. L'application n'a pas pu la supprimer (`must be owner of table`) ni créer de nouvelle table dans le schéma `ventes` (`permission denied for schema ventes`).
+Avec le compte administrateur, j'ai créé une table de test `ventes.tp2_test_suppression`.
+
+![Table de test créée par l'administrateur](captures/tp2_16_structure_creation_admin.jpg)
+
+L'application n'a pas pu la supprimer (`must be owner of table`).
+
+![Suppression de la table refusée](captures/tp2_17_structure_suppression_refusee.jpg)
+
+Elle ne peut pas non plus créer de nouvelle table dans le schéma `ventes` (`permission denied for schema ventes`).
 
 ![Création de table refusée](captures/tp2_18_structure_creation_refusee.jpg)
 
@@ -75,11 +111,21 @@ J'ai ensuite supprimé la table de test.
 
 ## Étape 10 : retirer puis rétablir une permission
 
-J'ai retiré à l'application le droit de modifier le stock avec `REVOKE UPDATE (stock)`. Le même test qu'à l'étape 8 est alors refusé.
+J'ai retiré à l'application le droit de modifier le stock avec `REVOKE UPDATE (stock)`.
+
+![Suppression de la table de test et REVOKE](captures/tp2_19_nettoyage_et_revoke.jpg)
+
+Le même test qu'à l'étape 8 est alors refusé.
 
 ![Test après le REVOKE](captures/tp2_20_test_apres_revoke.jpg)
 
-Après le `GRANT`, la modification fonctionne de nouveau (capture `tp2_22`).
+J'ai ensuite redonné le droit avec `GRANT UPDATE (stock)`.
+
+![GRANT du droit sur le stock](captures/tp2_21_grant.jpg)
+
+La modification fonctionne de nouveau.
+
+![Test après le GRANT](captures/tp2_22_test_apres_grant.jpg)
 
 ## Matrice des permissions
 
@@ -103,9 +149,15 @@ J'ai vérifié les droits avec les fonctions `has_database_privilege`, `has_tabl
 
 ![Permissions effectives](captures/tp2_23_permissions_effectives.jpg)
 
-Comme `\dp` n'existe pas dans pgAdmin, j'ai affiché les droits des tables et des colonnes avec une requête sur `pg_class` et `pg_attribute` (capture `tp2_24`).
+Comme `\dp` n'existe pas dans pgAdmin, j'ai affiché les droits des tables et des colonnes avec une requête sur `pg_class` et `pg_attribute`.
+
+![Droits sur les tables et les colonnes](captures/tp2_24_privileges_tables_colonnes.jpg)
 
 ## Étape 12 : désactiver le compte d'Alice
+
+Avant de commencer, Alice avait une session ouverte dans pgAdmin.
+
+![Session d'Alice ouverte](captures/tp2_25_alice_session_ouverte.jpg)
 
 J'ai lancé `ALTER ROLE alice_analyste NOLOGIN`. Le compte ne peut plus se connecter, mais ses sessions déjà ouvertes dans pgAdmin sont toujours actives.
 
@@ -115,15 +167,35 @@ Une nouvelle connexion avec le compte d'Alice est refusée.
 
 ![Connexion refusée](captures/tp2_28_alice_connexion_refusee.jpg)
 
-Pour couper les sessions restantes, j'ai utilisé `pg_terminate_backend` (capture `tp2_29`). J'ai ensuite réactivé le compte avec `ALTER ROLE alice_analyste LOGIN`. Après reconnexion, Alice peut de nouveau lire les données (capture `tp2_32`).
+Pour couper les sessions restantes, j'ai utilisé `pg_terminate_backend`.
+
+![Fermeture des sessions d'Alice](captures/tp2_29_terminate_sessions_alice.jpg)
+
+J'ai ensuite réactivé le compte avec `ALTER ROLE alice_analyste LOGIN`.
+
+![Compte d'Alice réactivé](captures/tp2_30_alice_reactivee.jpg)
+
+Dans l'onglet d'Alice, pgAdmin a indiqué que la connexion était perdue, ce qui est l'effet du `pg_terminate_backend`.
+
+![Connexion perdue dans l'onglet d'Alice](captures/tp2_31_alice_connexion_perdue.jpg)
+
+Après reconnexion, Alice peut de nouveau lire les données.
+
+![Alice reconnectée](captures/tp2_32_alice_reconnectee.jpg)
 
 ## Bonus : droits des futures tables
 
-Avec `ALTER DEFAULT PRIVILEGES`, j'ai donné au groupe `nova_lecture` le droit de lecture sur les tables que `nova_admin` créera plus tard dans `ventes`. J'ai créé une table `tp2_evenements` pour tester, et Alice a pu la lire sans `GRANT` supplémentaire.
+Avec `ALTER DEFAULT PRIVILEGES`, j'ai donné au groupe `nova_lecture` le droit de lecture sur les tables que `nova_admin` créera plus tard dans `ventes`. J'ai créé une table `tp2_evenements` pour tester.
+
+![Règle par défaut et table de test](captures/tp2_33_bonus_default_privileges.jpg)
+
+Alice a pu la lire sans `GRANT` supplémentaire.
 
 ![Lecture d'Alice sur la nouvelle table](captures/tp2_34_bonus_lecture_alice.jpg)
 
-J'ai ensuite supprimé la table et retiré la règle (capture `tp2_35`).
+J'ai ensuite supprimé la table et retiré la règle.
+
+![Nettoyage du bonus](captures/tp2_35_bonus_nettoyage.jpg)
 
 ## Questions de compréhension
 
@@ -148,7 +220,7 @@ Le droit `UPDATE` a été donné uniquement sur la colonne `stock`. PostgreSQL v
 
 ## Difficultés rencontrées
 
-Après le `pg_terminate_backend`, l'onglet d'Alice dans pgAdmin a affiché un message de connexion perdue. C'est l'effet de la commande, qui coupe la session côté serveur. Il a fallu se reconnecter (capture `tp2_31`).
+Après le `pg_terminate_backend`, l'onglet d'Alice dans pgAdmin a affiché un message de connexion perdue. C'est l'effet de la commande, qui coupe la session côté serveur. Il a fallu se reconnecter.
 
 Les numéros de client et de commande obtenus pendant les tests étaient plus grands que prévu. Une séquence continue d'avancer même quand la transaction est annulée, donc les essais précédents avaient déjà utilisé des numéros.
 
@@ -157,5 +229,3 @@ Les numéros de client et de commande obtenus pendant les tests étaient plus gr
 Le compte d'Alice est réactivé et le droit de modifier le stock est rétabli pour l'application. Il ne reste aucune transaction ouverte ni aucune table de test. Les données sont intactes pour le TP3 : 6 clients, 5 produits, 5 commandes et 7 lignes de commande. La 7ᵉ ligne vient du TP1.
 
 ![État final](captures/tp2_36_etat_final.jpg)
-
-Les autres captures du TP sont dans le dossier `captures/`.

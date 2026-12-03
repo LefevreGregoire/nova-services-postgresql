@@ -14,7 +14,11 @@ J'ai utilisé quatre onglets Query Tool dans pgAdmin : un onglet administrateur,
 
 ## Étape 1 : vérifier l'environnement
 
-Je suis connecté à `nova_services` avec `nova_admin`, en PostgreSQL 17.12. Le produit utilisé pour la simulation est le clavier (id 1), avec un stock de 40. L'application a bien le droit de modifier le stock.
+Je suis connecté à `nova_services` avec `nova_admin`, en PostgreSQL 17.12.
+
+![Vérification de l'environnement](captures/tp5_01_environnement.jpg)
+
+Le produit utilisé pour la simulation est le clavier (id 1), avec un stock de 40. L'application a bien le droit de modifier le stock.
 
 ![Produit de référence](captures/tp5_02_produit_reference.jpg)
 
@@ -40,7 +44,16 @@ Le mot de passe a été défini à part et n'est pas dans le script. J'ai ensuit
 
 ![Vérification du compte de supervision](captures/tp5_03_compte_supervision.jpg)
 
-Ce compte peut observer l'instance mais pas lire les données métier. Depuis la session C, `SELECT count(*) FROM ventes.produits` renvoie `permission denied for schema ventes` (capture `tp5_07`).
+| Vérification | Résultat |
+|---|---|
+| Attributs | seulement `LOGIN`, aucun droit d'administration |
+| Appartenance | `pg_monitor` |
+| `CONNECT` sur `nova_services` | oui |
+| `SELECT` sur `ventes.produits` | non |
+
+Ce compte peut observer l'instance mais pas lire les données métier. Depuis la session C, `SELECT count(*) FROM ventes.produits` renvoie `permission denied for schema ventes`.
+
+![Le compte de supervision ne lit pas les données métier](captures/tp5_07_supervision_sans_acces_metier.jpg)
 
 ## Étapes 3 et 4 : sessions de travail
 
@@ -51,6 +64,12 @@ Ce compte peut observer l'instance mais pas lire les données métier. Depuis la
 | C | `nova_monitor` | `tp5_supervision` | 897 |
 
 Chaque session commence par `SET application_name`, ce qui permet de la reconnaître dans `pg_stat_activity`. Dans A et B, j'ai aussi mis un `statement_timeout` de 5 minutes et un `idle_in_transaction_session_timeout` de 10 minutes, comme demandé dans le sujet. Chaque onglet a sa propre connexion, donc son propre PID.
+
+![Session A](captures/tp5_04_session_A.jpg)
+
+![Session B](captures/tp5_05_session_B.jpg)
+
+![Session C de supervision](captures/tp5_06_session_C_supervision.jpg)
 
 ![Sessions au départ](captures/tp5_08_sessions_initiales.jpg)
 
@@ -63,7 +82,7 @@ $ docker compose exec -T postgres pg_isready -h 127.0.0.1 -U nova_monitor -d nov
 127.0.0.1:5432 - accepting connections
 ```
 
-`pg_isready` indique seulement que le serveur accepte les connexions. Il ne vérifie pas le mot de passe ni les droits. La vraie connexion de `nova_monitor` dans pgAdmin prouve que l'authentification fonctionne (capture `tp5_06`).
+`pg_isready` indique seulement que le serveur accepte les connexions. Il ne vérifie pas le mot de passe ni les droits. La vraie connexion de `nova_monitor` dans pgAdmin, visible sur la capture de la session C, prouve que l'authentification fonctionne.
 
 ## Étape 6 : tableau d'alertes
 
@@ -81,11 +100,26 @@ Sans incident, les trois indicateurs sont à OK.
 
 ## Étape 7 : détecter une requête longue
 
-Dans la session A, j'ai lancé `SELECT pg_sleep(60);`. Depuis C, on voit la session A `active` avec l'attente `Timeout / PgSleep` et une durée qui augmente. Après 10 secondes, le tableau passe en alerte sur les requêtes longues.
+Dans la session A, j'ai lancé `SELECT pg_sleep(60);`. pgAdmin affiche que la requête est en cours.
+
+![Requête longue en cours dans A](captures/tp5_10_requete_longue_A_en_cours.jpg)
+
+| Heure | Observation depuis C |
+|---|---|
+| 10:38:48 | A est `active`, attente `Timeout / PgSleep`, depuis 12 s |
+| 10:39:02 | le tableau passe en alerte sur les requêtes longues |
+| 10:39:37 | la requête de A se termine après 1 min |
+| 10:39:50 | les trois indicateurs sont de nouveau à OK |
+
+![Activité de la session A](captures/tp5_11_requete_longue_activite.jpg)
 
 ![Alerte requête longue](captures/tp5_12_requete_longue_alerte.jpg)
 
-Après la fin de la requête, le tableau revient à OK (capture `tp5_14`).
+![Fin de la requête longue](captures/tp5_13_requete_longue_terminee.jpg)
+
+Après la fin de la requête, le tableau revient à OK.
+
+![Retour à OK](captures/tp5_14_requete_longue_retour_ok.jpg)
 
 Cette requête longue ne montre pas un problème d'index ni une surcharge du processeur. La session attend volontairement et ne lit aucune table. Avant de conclure sur une requête longue, il faut regarder ce qu'elle attend, puis son plan d'exécution comme au TP4.
 
@@ -101,7 +135,11 @@ SET stock = stock + 1
 WHERE nom = 'Clavier';
 ```
 
-Le stock passe à 41 dans A. Dans la session B, la même commande reste en attente et pgAdmin affiche « Waiting for the query to complete ».
+Le stock passe à 41 dans A, et la transaction reste ouverte.
+
+![Modification dans A sans fin de transaction](captures/tp5_15_blocage_A_update.jpg)
+
+Dans la session B, la même commande reste en attente et pgAdmin affiche « Waiting for the query to complete ».
 
 ![Session B en attente](captures/tp5_16_blocage_B_en_attente.jpg)
 
@@ -118,7 +156,20 @@ Depuis C, à 10:41:07 :
 
 ![Identification du blocage](captures/tp5_18_blocage_identification.jpg)
 
-B est `active`, mais elle attend un verrou. `pg_blocking_pids` montre que c'est la session 915, donc A, qui la bloque. A n'exécute rien mais garde sa transaction ouverte. La vue `pg_locks` confirme que B attend la fin de la transaction de A (capture `tp5_20`).
+B est `active`, mais elle attend un verrou. `pg_blocking_pids` montre que c'est la session 915, donc A, qui la bloque. A n'exécute rien mais garde sa transaction ouverte.
+
+La vue `pg_locks` donne le détail :
+
+| pid | Session | Type de verrou | Mode | Accordé | Transaction |
+|---|---|---|---|---|---|
+| 915 | A | transactionid | ExclusiveLock | oui | 903 |
+| 924 | B | transactionid | ExclusiveLock | oui | 904 |
+| 924 | B | tuple | ExclusiveLock | oui | - |
+| 924 | B | transactionid | ShareLock | non | 903 |
+
+![Verrous dans pg_locks](captures/tp5_20_blocage_pg_locks.jpg)
+
+B a obtenu le verrou sur la ligne, mais elle demande un verrou sur la transaction 903, celle de A. Ce verrou n'est pas accordé : B attend la fin de la transaction de A.
 
 Le tableau d'alertes a évolué pendant l'incident :
 
@@ -129,17 +180,37 @@ Le tableau d'alertes a évolué pendant l'incident :
 | 10:41:11 | ALERTE | ALERTE | ALERTE |
 | 10:41:54 | OK | OK | OK |
 
+À 10:40:27, deux alertes sont levées. La transaction de A n'est pas encore inactive depuis 30 secondes.
+
+![Deux alertes](captures/tp5_17_blocage_deux_alertes.jpg)
+
+À 10:41:11, les trois alertes sont levées.
+
 ![Les trois alertes](captures/tp5_19_blocage_trois_alertes.jpg)
 
 Un seul incident a déclenché les trois alertes. Ce n'est pas un deadlock : B attend A, mais A n'attend pas B. Dans le cas d'un deadlock, PostgreSQL l'aurait détecté et aurait annulé une des deux transactions.
 
 ## Étape 10 : résoudre le blocage
 
-À 10:41:30, j'ai fait `ROLLBACK` dans A. Le verrou a été libéré et l'`UPDATE` de B s'est terminé tout de suite, après 1 min 16 s d'attente (capture `tp5_22`). J'ai ensuite fait `ROLLBACK` dans B, et le stock est revenu à 40.
+À 10:41:30, j'ai fait `ROLLBACK` dans A. Le verrou a été libéré.
+
+![ROLLBACK dans A](captures/tp5_21_resolution_rollback_A.jpg)
+
+L'`UPDATE` de B s'est terminé tout de suite, après 1 min 16 s d'attente. B a modifié la valeur d'origine, donc le stock affiché est 41.
+
+![Session B débloquée](captures/tp5_22_resolution_B_debloquee.jpg)
+
+J'ai ensuite fait `ROLLBACK` dans B, et le stock est revenu à 40.
 
 ![Stock revenu à 40](captures/tp5_23_resolution_rollback_B_stock_40.jpg)
 
-Depuis C, plus aucune session n'est bloquée et le tableau est revenu à OK (captures `tp5_24` et `tp5_25`).
+Depuis C, A et B sont de nouveau `idle` et plus aucune session n'est bloquée.
+
+![Sessions revenues à idle](captures/tp5_24_resolution_sessions_idle.jpg)
+
+Le tableau est revenu à OK.
+
+![Tableau revenu à OK](captures/tp5_25_resolution_alertes_ok.jpg)
 
 ## Étape 11 : limiter l'attente avec lock_timeout
 
@@ -159,7 +230,17 @@ Au bout de 5 secondes, la commande est annulée avec l'erreur `canceling stateme
 
 ![Erreur lock_timeout](captures/tp5_26_lock_timeout_erreur.jpg)
 
-La transaction de B est alors en erreur : toute nouvelle commande est refusée jusqu'au `ROLLBACK` (capture `tp5_27`). J'ai fait `ROLLBACK` dans les deux sessions puis remis les paramètres à zéro avec `RESET`. Le stock est de nouveau à 40 (capture `tp5_29`).
+La transaction de B est alors en erreur : toute nouvelle commande renvoie `current transaction is aborted, commands ignored until end of transaction block` jusqu'au `ROLLBACK`.
+
+![Transaction de B en erreur](captures/tp5_27_lock_timeout_transaction_avortee.jpg)
+
+J'ai fait `ROLLBACK` dans les deux sessions puis remis les paramètres à zéro avec `RESET lock_timeout`, `RESET statement_timeout` et `RESET idle_in_transaction_session_timeout`.
+
+![ROLLBACK et RESET](captures/tp5_28_lock_timeout_rollback_reset.jpg)
+
+Le stock est de nouveau à 40.
+
+![Stock final à 40](captures/tp5_29_etat_final_stock_40.jpg)
 
 | Paramètre | Ce qu'il limite | Quand la limite est atteinte |
 |---|---|---|
@@ -179,11 +260,23 @@ Le timeout ne règle pas le problème de fond. Il évite à B d'attendre trop lo
 
 La base occupe 63 MB, surtout à cause de la table `atelier_perf.commandes` du TP4.
 
+![Taille de la base](captures/tp5_30_taille_base.jpg)
+
 ![Maintenance des tables](captures/tp5_31_maintenance_tables.jpg)
 
 La table `ventes.produits` a 10 anciennes versions de lignes, qui viennent des `UPDATE` du TP. Même annulée, une modification laisse une ancienne version que VACUUM nettoiera. Les tables de `ventes` n'ont jamais eu d'autovacuum : elles sont trop petites pour atteindre le seuil de déclenchement.
 
-D'après `df -h`, la partition du serveur n'a plus que 12 % d'espace libre (`preuves/02_disque_conteneurs_sauvegarde.txt`). Le seuil de 20 % est dépassé. La base n'en est pas la cause, mais elle partage ce disque avec le reste de la machine. La dernière sauvegarde date du TP3, il y a plusieurs jours. Avec une sauvegarde quotidienne, cet indicateur serait aussi en alerte.
+D'après `df -h`, la partition du serveur n'a plus que 12 % d'espace libre (`preuves/02_disque_conteneurs_sauvegarde.txt`) :
+
+```
+$ docker compose exec postgres df -h /var/lib/postgresql/data
+/dev/nvme0n1p4  413G  341G   51G  88% /var/lib/postgresql/data
+
+$ docker stats --no-stream
+nova-services-db-pgadmin-1    0.03%   242.7MiB / 30.13GiB   0.79%
+nova-services-db-postgres-1   0.00%   42.68MiB / 30.13GiB   0.14%
+```
+ Le seuil de 20 % est dépassé. La base n'en est pas la cause, mais elle partage ce disque avec le reste de la machine. La dernière sauvegarde date du TP3, il y a plusieurs jours. Avec une sauvegarde quotidienne, cet indicateur serait aussi en alerte.
 
 ## Étape 13 : journaux
 
@@ -247,4 +340,4 @@ pgAdmin n'a pas d'équivalent à la commande `\watch` de psql. J'ai relancé le 
 
 ## État en fin de TP
 
-Le stock du clavier est de 40, comme au départ. Il n'y a plus de transaction ouverte ni de session bloquée, et les paramètres des sessions A et B ont été remis à zéro. Le compte `nova_monitor` et le serveur « Nova - Supervision » sont conservés. Les autres captures sont dans le dossier `captures/`.
+Le stock du clavier est de 40, comme au départ. Il n'y a plus de transaction ouverte ni de session bloquée, et les paramètres des sessions A et B ont été remis à zéro. Le compte `nova_monitor` et le serveur « Nova - Supervision » sont conservés.

@@ -38,7 +38,15 @@ Le montant total des lignes de commande est de 484,20.
 
 ![État de référence](captures/tp3_01_reference_comptages.jpg)
 
-Le montant de chaque commande est dans la capture `tp3_02`.
+| Commande | Client | Montant |
+|---|---|---|
+| 1 | Alice Martin | 99,70 |
+| 2 | Bob Bernard | 189,90 |
+| 3 | Alice Martin | 114,80 |
+| 4 | Charlie Robert | 79,80 |
+| 5 | Farid Moreau | 0 |
+
+![Montant de chaque commande](captures/tp3_02_reference_montants.jpg)
 
 ## Étapes 4 à 6 : sauvegarde
 
@@ -67,12 +75,27 @@ docker compose exec -T postgres pg_dumpall -U nova_admin --globals-only --no-rol
 Résultats :
 - le fichier `nova_services_20261130_144031.dump` fait 11 Ko (`preuves/02_sauvegarde.txt`) ;
 - `pg_restore --list` montre le schéma, les tables, les données, les contraintes et les droits (`preuves/03_contenu_archive.txt`) ;
-- le contrôle de l'empreinte SHA-256 renvoie OK (`preuves/04_empreinte.txt`) ;
+- le contrôle de l'empreinte SHA-256 renvoie `backups/nova_services_20261130_144031.dump: OK` (`preuves/04_empreinte.txt`) ;
 - l'export des rôles contient les 5 rôles et leurs appartenances, sans mot de passe (`preuves/05_export_roles.txt`).
 
 ## Étapes 7 à 9 : copie et simulation d'incident
 
-Pour ne pas toucher à la vraie base, j'ai créé une base `nova_services_incident` et j'y ai restauré la sauvegarde. Les contrôles de l'étape 3 donnent les mêmes résultats que sur la base d'origine.
+Pour ne pas toucher à la vraie base, j'ai créé une base `nova_services_incident` dans pgAdmin. `CREATE DATABASE` doit être lancé seul, en auto-commit.
+
+```sql
+CREATE DATABASE nova_services_incident WITH OWNER = nova_admin TEMPLATE = template0;
+REVOKE ALL PRIVILEGES ON DATABASE nova_services_incident FROM PUBLIC;
+GRANT CONNECT ON DATABASE nova_services_incident TO nova_lecture, nova_application;
+```
+
+J'y ai ensuite restauré la sauvegarde :
+
+```bash
+docker compose exec -T postgres pg_restore -U nova_admin --dbname=nova_services_incident \
+     --single-transaction --exit-on-error < "$TP3_BACKUP"
+```
+
+Le code de retour vaut 0 (`preuves/06_restauration_copie_incident.txt`). Les contrôles de l'étape 3 donnent les mêmes résultats que sur la base d'origine.
 
 Dans cette copie, j'ai ajouté un client « Client apres sauvegarde ». Ce client ne pourra pas être récupéré, puisqu'il a été créé après la sauvegarde.
 
@@ -82,7 +105,18 @@ J'ai ensuite simulé l'incident : la suppression de toutes les lignes de command
 
 ## Étapes 10 et 11 : restauration et vérification
 
-J'ai créé une nouvelle base vide, `nova_services_restauree`, et j'y ai restauré la sauvegarde avec `pg_restore` en une seule transaction. La restauration a pris moins d'une seconde (`preuves/08_restauration_mesuree.txt`).
+J'ai créé une nouvelle base vide, `nova_services_restauree`, de la même façon que la copie incident, puis j'y ai restauré la sauvegarde en mesurant la durée :
+
+```bash
+TP3_RESTORE_DEBUT=$(date +%s)
+if docker compose exec -T postgres pg_restore -U nova_admin --dbname=nova_services_restauree \
+     --clean --if-exists --single-transaction --exit-on-error < "$TP3_BACKUP"
+then TP3_RESTORE_FIN=$(date +%s)
+     echo "Restauration terminée en $((TP3_RESTORE_FIN - TP3_RESTORE_DEBUT)) secondes"
+else echo "Échec de la restauration"; fi
+```
+
+La restauration a pris moins d'une seconde (`preuves/08_restauration_mesuree.txt`).
 
 J'ai ensuite refait les contrôles de l'étape 3 sur la base restaurée.
 
@@ -98,13 +132,27 @@ J'ai ensuite refait les contrôles de l'étape 3 sur la base restaurée.
 
 ![Comptages après restauration](captures/tp3_04_restauree_comptages.jpg)
 
-Les montants par commande sont identiques à la référence (capture `tp3_05`). J'ai terminé par un `ANALYZE` pour mettre à jour les statistiques.
+Les montants par commande sont identiques à la référence.
+
+![Montants après restauration](captures/tp3_05_restauree_montants.jpg)
+
+J'ai terminé par un `ANALYZE` pour mettre à jour les statistiques.
 
 ## Étape 12 : permissions du TP2
 
-Les droits ont bien été restaurés avec la base : Alice peut lire mais pas insérer, et l'application peut modifier le stock mais pas le prix (capture `tp3_06`).
+Les droits ont bien été restaurés avec la base : Alice peut lire mais pas insérer, et l'application peut modifier le stock mais pas le prix. La même requête vérifie aussi qu'il n'y a aucune ligne orpheline et que le client ajouté après la sauvegarde est absent.
 
-J'ai aussi testé avec une vraie connexion d'Alice sur la base restaurée. La lecture fonctionne (capture `tp3_07`) et la modification du stock est refusée.
+| Alice lecture | Alice insertion | Application stock | Application prix |
+|---|---|---|---|
+| true | false | true | false |
+
+![Cohérence et permissions de la base restaurée](captures/tp3_06_restauree_coherence_permissions.jpg)
+
+J'ai aussi testé avec une vraie connexion d'Alice sur la base restaurée. La lecture fonctionne : elle voit les 6 clients.
+
+![Lecture autorisée pour Alice sur la base restaurée](captures/tp3_07_alice_restauree_lecture.jpg)
+
+La modification du stock est refusée avec `permission denied for table produits`.
 
 ![Écriture refusée pour Alice sur la base restaurée](captures/tp3_08_alice_restauree_ecriture_refusee.jpg)
 
@@ -174,4 +222,4 @@ Pour le bonus, le fichier de sauvegarde de pgAdmin n'était pas dans le dossier 
 
 ## État en fin de TP
 
-La base `nova_services` n'a pas été modifiée et sert pour les TP suivants. Les bases `nova_services_incident` et `nova_services_restauree` sont toujours présentes. La sauvegarde, son empreinte et l'export des rôles sont dans `backups/`. Les autres captures sont dans le dossier `captures/`.
+La base `nova_services` n'a pas été modifiée et sert pour les TP suivants. Les bases `nova_services_incident` et `nova_services_restauree` sont toujours présentes. La sauvegarde, son empreinte et l'export des rôles sont dans `backups/`.

@@ -38,17 +38,53 @@ FROM atelier_perf.commandes
 WHERE client_id = 42;
 ```
 
-Sans index, PostgreSQL lit toute la table en parallèle et écarte presque toutes les lignes avec un filtre.
+Sans index, PostgreSQL lit toute la table en parallèle et écarte presque toutes les lignes avec un filtre :
+
+```
+Gather  (actual time=0.365..13.359 rows=200 loops=1)
+  Workers Launched: 2
+  Buffers: shared hit=544 read=5012
+  ->  Parallel Seq Scan on commandes  (actual time=0.088..8.125 rows=67 loops=3)
+        Filter: (client_id = 42)
+        Rows Removed by Filter: 66600
+Execution Time: 13.439 ms
+```
 
 ![Plan sans index](captures/tp4_02_plan_avant_index.jpg)
 
-J'ai ensuite créé l'index `idx_perf_commandes_client` sur `client_id`, puis relancé `ANALYZE`. Le plan utilise maintenant l'index.
+J'ai ensuite créé l'index `idx_perf_commandes_client` sur `client_id`, puis relancé `ANALYZE`.
+
+```sql
+CREATE INDEX idx_perf_commandes_client ON atelier_perf.commandes (client_id);
+ANALYZE atelier_perf.commandes;
+```
+
+![Index simple créé](captures/tp4_03a_index_simple_cree.jpg)
+
+Le plan utilise maintenant l'index :
+
+```
+Bitmap Heap Scan on commandes  (actual time=0.057..0.326 rows=200 loops=1)
+  Recheck Cond: (client_id = 42)
+  Buffers: shared hit=203
+  ->  Bitmap Index Scan on idx_perf_commandes_client  (rows=200 loops=1)
+        Index Cond: (client_id = 42)
+Execution Time: 0.352 ms
+```
 
 ![Plan avec l'index simple](captures/tp4_03_plan_apres_index_simple.jpg)
 
+| Mesure | Sans index | Avec l'index |
+|---|---|---|
+| Préparation, non comptée | 13,718 ms | 1,977 ms |
+| Exécution 1 | 13,287 ms | 0,301 ms |
+| Exécution 2 | 14,669 ms | 0,286 ms |
+| Exécution 3 | 13,439 ms | 0,352 ms |
+| Médiane | 13,439 ms | 0,301 ms |
+
 | Indicateur | Sans index | Avec l'index |
 |---|---|---|
-| Médiane du temps d'exécution | 13,4 ms | 0,30 ms |
+| Médiane du temps d'exécution | 13,439 ms | 0,301 ms |
 | Type de parcours | Parallel Seq Scan | Bitmap Index Scan puis Bitmap Heap Scan |
 | Lignes retournées | 200 | 200 |
 | Lignes lues puis écartées | 199 800 | 0 |
@@ -68,15 +104,47 @@ ORDER BY date_commande DESC
 LIMIT 5;
 ```
 
-Avec l'index simple, PostgreSQL retrouve les 200 commandes du client, écarte celles d'avant juillet, puis trie le reste pour garder 5 lignes (capture `tp4_04`).
+Avec l'index simple, PostgreSQL retrouve les 200 commandes du client, écarte les 99 d'avant juillet, puis trie les 101 restantes pour garder 5 lignes.
 
-J'ai créé l'index composé `idx_perf_commandes_client_date` sur `(client_id, date_commande DESC)`. Le plan devient un simple Index Scan, sans tri.
+```
+Limit  (actual time=0.391..0.393 rows=5)
+  ->  Sort  Sort Key: date_commande DESC  Sort Method: top-N heapsort
+        ->  Bitmap Heap Scan on commandes  (rows=101)
+              Filter: (date_commande >= '2026-07-01 00:00:00')
+              Rows Removed by Filter: 99
+              ->  Bitmap Index Scan on idx_perf_commandes_client  (rows=200)
+Execution Time: 0.427 ms
+```
+
+![Plan avec l'index simple](captures/tp4_04_dernieres_commandes_index_simple.jpg)
+
+J'ai créé l'index composé `idx_perf_commandes_client_date` :
+
+```sql
+CREATE INDEX idx_perf_commandes_client_date
+    ON atelier_perf.commandes (client_id, date_commande DESC);
+ANALYZE atelier_perf.commandes;
+```
+
+Le plan devient un simple Index Scan, sans tri :
+
+```
+Limit  (actual time=0.031..0.039 rows=5 loops=1)
+  Buffers: shared hit=8
+  ->  Index Scan using idx_perf_commandes_client_date on commandes  (rows=5 loops=1)
+        Index Cond: ((client_id = 42) AND (date_commande >= '2026-07-01 00:00:00'))
+Execution Time: 0.056 ms
+```
 
 ![Plan avec l'index composé](captures/tp4_05_dernieres_commandes_index_compose.jpg)
 
-| Indicateur | Index simple | Index composé |
+| Mesure | Index simple | Index composé |
 |---|---|---|
-| Médiane | 0,34 ms | 0,06 ms |
+| Préparation, non comptée | 0,299 ms | 0,088 ms |
+| Exécution 1 | 0,342 ms | 0,058 ms |
+| Exécution 2 | 0,328 ms | 0,097 ms |
+| Exécution 3 | 0,427 ms | 0,056 ms |
+| Médiane | 0,342 ms | 0,058 ms |
 | Parcours | Bitmap Index Scan, Bitmap Heap Scan, Sort, Limit | Index Scan, Limit |
 | Blocs lus | 203 | 8 |
 | Lignes lues dans la table | 200 | 5 |
@@ -85,7 +153,7 @@ Les lignes sont déjà rangées par client puis par date dans l'index. PostgreSQ
 
 ## Étape 10 : un index qui n'aide pas
 
-J'ai mesuré `SELECT SUM(montant) FROM atelier_perf.commandes`. Le plan reste un parcours séquentiel parallèle de toute la table, avec une médiane de 19,2 ms.
+J'ai mesuré `SELECT SUM(montant) FROM atelier_perf.commandes`. Le plan reste un parcours séquentiel parallèle des 5 556 blocs de la table. Les trois exécutions donnent 18,043, 19,478 et 19,214 ms, soit une médiane de 19,214 ms.
 
 ![Plan du SUM](captures/tp4_06_sum_seq_scan.jpg)
 
@@ -149,7 +217,9 @@ La table et l'index composé sont bien dans le nouveau tablespace. Les deux autr
 
 ![Emplacement des objets](captures/tp4_08_placement_tablespace.jpg)
 
-Le dossier du tablespace fait 50 Mo (`preuves/02_taille_repertoire_tablespace.txt`). La table contient toujours 200 000 lignes, et la requête de l'étape 9 utilise toujours l'index composé avec 8 blocs (capture `tp4_09`).
+Le dossier du tablespace fait 50 Mo (`preuves/02_taille_repertoire_tablespace.txt`). La table contient toujours 200 000 lignes, dont 200 pour le client 42, et la requête de l'étape 9 utilise toujours l'index composé avec 8 blocs.
+
+![Plan après le déplacement](captures/tp4_09_plan_apres_deplacement.jpg)
 
 Ce test montre qu'on peut choisir où placer une table ou un index. Il ne montre pas de gain de performance, car les deux volumes Docker sont sur le même disque.
 
@@ -205,4 +275,4 @@ Juste après le déplacement dans le tablespace, la première exécution lisait 
 
 ## État en fin de TP
 
-La table `atelier_perf.commandes` contient 200 000 lignes et garde ses trois index, dans `pg_default`. Le tablespace `tp4_stockage` est supprimé et le volume `postgres_tablespace` est vide. Les tables du schéma `ventes` n'ont pas été modifiées. Les autres captures sont dans le dossier `captures/`.
+La table `atelier_perf.commandes` contient 200 000 lignes et garde ses trois index, dans `pg_default`. Le tablespace `tp4_stockage` est supprimé et le volume `postgres_tablespace` est vide. Les tables du schéma `ventes` n'ont pas été modifiées.
