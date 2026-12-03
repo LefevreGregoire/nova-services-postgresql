@@ -1,0 +1,13 @@
+$ docker --version
+Docker version 26.1.5+dfsg1, build a72d7cd
+$ docker compose version
+Docker Compose version 2.26.1-4
+$ docker compose ps
+NAME                          IMAGE              COMMAND                  SERVICE    CREATED      STATUS                    PORTS
+nova-services-db-pgadmin-1    dpage/pgadmin4:9   "/entrypoint.sh"         pgadmin    2 days ago   Up 30 minutes             443/tcp, 127.0.0.1:8085->80/tcp
+nova-services-db-postgres-1   postgres:17        "docker-entrypoint.s…"   postgres   2 days ago   Up 30 minutes (healthy)   5432/tcp
+$ docker volume ls (projet)
+DRIVER    VOLUME NAME
+local     nova-services-db_pgadmin_data
+local     nova-services-db_postgres_data
+local     nova-services-db_postgres_tablespace

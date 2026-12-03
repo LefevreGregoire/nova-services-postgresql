@@ -1,0 +1,21 @@
+$ docker compose exec -T postgres pg_dumpall -U nova_admin --globals-only --no-role-passwords > "${TP3_GLOBALS}.partial"
+Objets globaux exportés : backups/globals_20261130_144031.sql
+-rw------- 1 greg greg 1.3K Nov 30 14:40 backups/globals_20261130_144031.sql
+--- contenu
+\restrict et5HY3pECzGRngnfasn2jak0t3PZhx51RaYC98BtUOlDuZSbni5tuB6PMxIMkwx
+SET default_transaction_read_only = off;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+CREATE ROLE alice_analyste;
+ALTER ROLE alice_analyste WITH NOSUPERUSER INHERIT NOCREATEROLE NOCREATEDB LOGIN NOREPLICATION NOBYPASSRLS;
+CREATE ROLE nova_admin;
+ALTER ROLE nova_admin WITH SUPERUSER INHERIT CREATEROLE CREATEDB LOGIN REPLICATION BYPASSRLS;
+CREATE ROLE nova_app;
+ALTER ROLE nova_app WITH NOSUPERUSER INHERIT NOCREATEROLE NOCREATEDB LOGIN NOREPLICATION NOBYPASSRLS;
+CREATE ROLE nova_application;
+ALTER ROLE nova_application WITH NOSUPERUSER INHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOREPLICATION NOBYPASSRLS;
+CREATE ROLE nova_lecture;
+ALTER ROLE nova_lecture WITH NOSUPERUSER INHERIT NOCREATEROLE NOCREATEDB NOLOGIN NOREPLICATION NOBYPASSRLS;
+GRANT nova_application TO nova_app WITH INHERIT TRUE GRANTED BY nova_admin;
+GRANT nova_lecture TO alice_analyste WITH INHERIT TRUE GRANTED BY nova_admin;
+\unrestrict et5HY3pECzGRngnfasn2jak0t3PZhx51RaYC98BtUOlDuZSbni5tuB6PMxIMkwx

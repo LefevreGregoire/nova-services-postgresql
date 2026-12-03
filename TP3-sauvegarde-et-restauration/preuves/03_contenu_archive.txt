@@ -1,0 +1,46 @@
+$ docker compose exec -T postgres pg_restore --list < "$TP3_BACKUP"
+;
+; Archive created at 2026-11-30 13:40:31 UTC
+;     dbname: nova_services
+;     TOC Entries: 35
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 17.12 (Debian 17.12-1.pgdg13+1)
+;     Dumped by pg_dump version: 17.12 (Debian 17.12-1.pgdg13+1)
+;
+;
+; Selected TOC Entries:
+;
+6; 2615 16390 SCHEMA - ventes nova_admin
+3470; 0 0 ACL - SCHEMA ventes nova_admin
+219; 1259 16392 TABLE ventes clients nova_admin
+3471; 0 0 ACL ventes TABLE clients nova_admin
+218; 1259 16391 SEQUENCE ventes clients_id_seq nova_admin
+223; 1259 16410 TABLE ventes commandes nova_admin
+3472; 0 0 ACL ventes TABLE commandes nova_admin
+3473; 0 0 ACL ventes COLUMN commandes.statut nova_admin
+222; 1259 16409 SEQUENCE ventes commandes_id_seq nova_admin
+224; 1259 16423 TABLE ventes lignes_commande nova_admin
+3474; 0 0 ACL ventes TABLE lignes_commande nova_admin
+221; 1259 16401 TABLE ventes produits nova_admin
+3475; 0 0 ACL ventes TABLE produits nova_admin
+3476; 0 0 ACL ventes COLUMN produits.stock nova_admin
+220; 1259 16400 SEQUENCE ventes produits_id_seq nova_admin
+3457; 0 16392 TABLE DATA ventes clients nova_admin
+3461; 0 16410 TABLE DATA ventes commandes nova_admin
+3462; 0 16423 TABLE DATA ventes lignes_commande nova_admin
+3459; 0 16401 TABLE DATA ventes produits nova_admin
+3477; 0 0 SEQUENCE SET ventes clients_id_seq nova_admin
+3478; 0 0 SEQUENCE SET ventes commandes_id_seq nova_admin
+3479; 0 0 SEQUENCE SET ventes produits_id_seq nova_admin
+3299; 2606 16399 CONSTRAINT ventes clients clients_email_unique nova_admin
+3301; 2606 16397 CONSTRAINT ventes clients clients_pkey nova_admin
+3305; 2606 16417 CONSTRAINT ventes commandes commandes_pkey nova_admin
+3307; 2606 16429 CONSTRAINT ventes lignes_commande lignes_commande_pkey nova_admin
+3303; 2606 16408 CONSTRAINT ventes produits produits_pkey nova_admin
+3308; 2606 16418 FK CONSTRAINT ventes commandes commandes_client_fk nova_admin
+3309; 2606 16430 FK CONSTRAINT ventes lignes_commande lignes_commande_fk nova_admin
+3310; 2606 16435 FK CONSTRAINT ventes lignes_commande lignes_produit_fk nova_admin

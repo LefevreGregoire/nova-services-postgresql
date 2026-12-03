@@ -1,0 +1,4 @@
+TP3_BACKUP=backups/nova_services_20261130_144031.dump
+$ docker compose exec -T postgres pg_restore -U nova_admin --dbname=nova_services_incident --single-transaction --exit-on-error < "$TP3_BACKUP"
+$ echo $?
+0

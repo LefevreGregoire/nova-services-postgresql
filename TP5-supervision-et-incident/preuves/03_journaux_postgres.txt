@@ -1,0 +1,19 @@
+== docker compose logs --since=2026-12-03T10:37:00Z postgres
+2026-12-03 10:37:49.319 UTC [897] ERROR:  permission denied for schema ventes at character 22
+2026-12-03 10:37:49.319 UTC [897] STATEMENT:  SELECT count(*)
+	FROM ventes.produits;
+2026-12-03 10:42:24.240 UTC [924] ERROR:  canceling statement due to lock timeout
+2026-12-03 10:42:24.240 UTC [924] CONTEXT:  while updating tuple (0,1) in relation "produits"
+2026-12-03 10:42:24.240 UTC [924] STATEMENT:  SET lock_timeout = '5s';
+	
+	BEGIN;
+	
+	UPDATE ventes.produits
+	SET stock = stock + 1
+	WHERE nom = 'Clavier';
+2026-12-03 10:42:35.753 UTC [924] ERROR:  current transaction is aborted, commands ignored until end of transaction block
+2026-12-03 10:42:35.753 UTC [924] STATEMENT:  SELECT nom, stock
+	FROM ventes.produits
+	WHERE nom = 'Clavier';
+2026-12-03 10:43:12.670 UTC [27] LOG:  checkpoint starting: time
+2026-12-03 10:43:12.779 UTC [27] LOG:  checkpoint complete: wrote 2 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.102 s, sync=0.002 s, total=0.110 s; sync files=2, longest=0.002 s, average=0.001 s; distance=1 kB, estimate=1 kB; lsn=0/CAF1890, redo lsn=0/CAF1838

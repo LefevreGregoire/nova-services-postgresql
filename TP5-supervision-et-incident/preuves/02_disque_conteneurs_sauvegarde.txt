@@ -1,0 +1,16 @@
+== date -u
+Thu Dec  3 10:43:38 UTC 2026
+
+== Espace disque du volume de données (docker compose exec postgres df -h /var/lib/postgresql/data)
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p4  413G  341G   51G  88% /var/lib/postgresql/data
+
+== Consommation des conteneurs du projet (docker stats --no-stream, conteneurs nova-services-db)
+NAME                          CPU %     MEM USAGE / LIMIT     MEM %
+nova-services-db-pgadmin-1    0.03%     242.7MiB / 30.13GiB   0.79%
+nova-services-db-postgres-1   0.00%     42.68MiB / 30.13GiB   0.14%
+
+== Dernière sauvegarde (ls -l --time-style=long-iso backups/)
+2026-11-30 14:40 1247 globals_20261130_144031.sql
+2026-11-30 14:40 11225 nova_services_20261130_144031.dump
+2026-11-30 14:40 109 nova_services_20261130_144031.dump.sha256

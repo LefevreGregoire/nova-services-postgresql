@@ -1,0 +1,7 @@
+$ docker compose exec pgadmin find /var/lib/pgadmin/storage -name "*.dump" -exec ls -l {} \;
+-rw-------    1 pgadmin  root         12578 Nov 30 13:46 /var/lib/pgadmin/storage/admin_nova.example.com/nova_services_pgadmin_tp3.dump
+$ ls -l backups/
+total 20
+-rw------- 1 greg greg  1247 Nov 30 14:40 globals_20261130_144031.sql
+-rw------- 1 greg greg 11225 Nov 30 14:40 nova_services_20261130_144031.dump
+-rw------- 1 greg greg   109 Nov 30 14:40 nova_services_20261130_144031.dump.sha256

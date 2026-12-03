@@ -1,0 +1,2 @@
+$ docker compose exec postgres du -sh /var/lib/postgresql/tablespaces/atelier
+50M	/var/lib/postgresql/tablespaces/atelier

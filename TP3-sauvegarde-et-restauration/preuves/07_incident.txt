@@ -1,0 +1,9 @@
+Heure de l'incident (fin de la suppression, relevée juste après) : 2026-11-30 14:43:29 CET
+--- nova_services_incident
+lignes_commande=0
+commandes=5
+client_apres_sauvegarde=1
+--- nova_services
+lignes_commande=6
+commandes=5
+client_apres_sauvegarde=0

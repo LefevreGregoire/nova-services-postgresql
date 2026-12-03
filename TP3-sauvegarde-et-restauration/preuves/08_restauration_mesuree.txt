@@ -1,0 +1,7 @@
+Début de la reprise : 2026-11-30 14:44:03 CET
+TP3_BACKUP=backups/nova_services_20261130_144031.dump
+$ sha256sum -c "${TP3_BACKUP}.sha256"
+backups/nova_services_20261130_144031.dump: OK
+$ TP3_RESTORE_DEBUT=$(date +%s); docker compose exec -T postgres pg_restore -U nova_admin --dbname=nova_services_restauree --clean --if-exists --single-transaction --exit-on-error < "$TP3_BACKUP"
+Restauration terminée en 0 secondes.
+(mesure fine : 0.27 s)

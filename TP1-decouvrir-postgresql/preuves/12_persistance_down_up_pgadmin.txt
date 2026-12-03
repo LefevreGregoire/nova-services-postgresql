@@ -1,0 +1,35 @@
+$ docker compose down
+ Container nova-services-db-pgadmin-1  Stopping
+ Container nova-services-db-pgadmin-1  Stopped
+ Container nova-services-db-pgadmin-1  Removing
+ Container nova-services-db-pgadmin-1  Removed
+ Container nova-services-db-postgres-1  Stopping
+ Container nova-services-db-postgres-1  Stopped
+ Container nova-services-db-postgres-1  Removing
+ Container nova-services-db-postgres-1  Removed
+ Network nova-services-db_default  Removing
+ Network nova-services-db_default  Removed
+
+$ docker volume ls
+local     nova-services-db_pgadmin_data
+local     nova-services-db_postgres_data
+local     nova-services-db_postgres_tablespace
+
+$ docker compose up -d
+ Network nova-services-db_default  Creating
+ Network nova-services-db_default  Created
+ Container nova-services-db-postgres-1  Creating
+ Container nova-services-db-postgres-1  Created
+ Container nova-services-db-pgadmin-1  Creating
+ Container nova-services-db-pgadmin-1  Created
+ Container nova-services-db-postgres-1  Starting
+ Container nova-services-db-postgres-1  Started
+ Container nova-services-db-postgres-1  Waiting
+ Container nova-services-db-postgres-1  Healthy
+ Container nova-services-db-pgadmin-1  Starting
+ Container nova-services-db-pgadmin-1  Started
+
+$ docker compose ps
+NAME                          IMAGE              COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+nova-services-db-pgadmin-1    dpage/pgadmin4:9   "/entrypoint.sh"         pgadmin    18 seconds ago   Up 12 seconds             443/tcp, 127.0.0.1:8085->80/tcp
+nova-services-db-postgres-1   postgres:17        "docker-entrypoint.s…"   postgres   18 seconds ago   Up 17 seconds (healthy)   5432/tcp

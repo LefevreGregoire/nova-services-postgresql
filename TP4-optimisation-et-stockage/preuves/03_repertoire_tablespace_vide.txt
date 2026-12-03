@@ -1,0 +1,4 @@
+$ docker compose exec postgres ls -la /var/lib/postgresql/tablespaces/atelier
+total 8
+drwx------ 2 postgres postgres 4096 Nov 30 14:10 .
+drwxr-xr-x 3 root     root     4096 Nov 30 14:07 ..

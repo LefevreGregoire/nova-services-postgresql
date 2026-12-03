@@ -1,0 +1,9 @@
+$ umask 077; mkdir -p backups; chmod 700 backups
+$ grep -E "^(\.env|backups/)$" .gitignore
+.env
+backups/
+TP3_BACKUP=backups/nova_services_20261130_144031.dump
+$ docker compose exec -T postgres pg_dump -U nova_admin -d nova_services --format=custom > "${TP3_BACKUP}.partial"
+Sauvegarde créée : backups/nova_services_20261130_144031.dump
+$ ls -lh "$TP3_BACKUP"
+-rw------- 1 greg greg 11K Nov 30 14:40 backups/nova_services_20261130_144031.dump

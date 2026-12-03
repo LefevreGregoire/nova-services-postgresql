@@ -1,0 +1,31 @@
+$ docker compose exec postgres psql -h 127.0.0.1 -U nova_admin -d nova_services -W  (mot de passe saisi)
+SELECT current_database(), current_user;
+ current_database | current_user 
+------------------+--------------
+ nova_services    | nova_admin
+(1 row)
+
+SELECT COUNT(*) FROM ventes.clients;
+ count 
+-------
+     6
+(1 row)
+
+               List of relations
+ Schema |      Name       | Type  |   Owner    
+--------+-----------------+-------+------------
+ ventes | clients         | table | nova_admin
+ ventes | commandes       | table | nova_admin
+ ventes | lignes_commande | table | nova_admin
+ ventes | produits        | table | nova_admin
+(4 rows)
+
+
+$ curl -sI http://localhost:8085/login  (pgAdmin, depuis l hôte)
+HTTP/1.1 200 OK
+$ résolution du nom "postgres" depuis le conteneur pgAdmin
+172.22.0.2        postgres  postgres
+$ test TCP pgadmin -> postgres:5432
+postgres:5432 joignable
+$ port 5432 publié sur l hôte ?
+:0

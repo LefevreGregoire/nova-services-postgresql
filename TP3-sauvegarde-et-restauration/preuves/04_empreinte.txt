@@ -1,0 +1,4 @@
+$ sha256sum "$TP3_BACKUP" > "${TP3_BACKUP}.sha256"
+8392c3b3a0479612c3f3acac56d13125268384aecf48a8c0b91c07122a775ed0  backups/nova_services_20261130_144031.dump
+$ sha256sum -c "${TP3_BACKUP}.sha256"
+backups/nova_services_20261130_144031.dump: OK

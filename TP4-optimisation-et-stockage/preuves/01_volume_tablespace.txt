@@ -1,0 +1,25 @@
+$ docker compose config --quiet && echo "compose.yaml valide"
+compose.yaml valide
+$ docker compose up -d
+ Volume "nova-services-db_postgres_tablespace"  Creating
+ Volume "nova-services-db_postgres_tablespace"  Created
+ Container nova-services-db-postgres-1  Recreate
+ Container nova-services-db-postgres-1  Recreated
+ Container nova-services-db-pgadmin-1  Recreate
+ Container nova-services-db-pgadmin-1  Recreated
+ Container nova-services-db-postgres-1  Starting
+ Container nova-services-db-postgres-1  Started
+ Container nova-services-db-postgres-1  Waiting
+ Container nova-services-db-postgres-1  Healthy
+ Container nova-services-db-pgadmin-1  Starting
+ Container nova-services-db-pgadmin-1  Started
+$ docker compose ps
+NAME                          IMAGE              COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+nova-services-db-pgadmin-1    dpage/pgadmin4:9   "/entrypoint.sh"         pgadmin    8 seconds ago   Up Less than a second    443/tcp, 127.0.0.1:8085->80/tcp
+nova-services-db-postgres-1   postgres:17        "docker-entrypoint.s…"   postgres   8 seconds ago   Up 5 seconds (healthy)   5432/tcp
+$ docker compose exec -u root postgres chown postgres:postgres /var/lib/postgresql/tablespaces/atelier
+$ docker compose exec -u root postgres chmod 700 /var/lib/postgresql/tablespaces/atelier
+$ docker compose exec postgres ls -ld /var/lib/postgresql/tablespaces/atelier
+drwx------ 2 postgres postgres 4096 Nov 30 14:07 /var/lib/postgresql/tablespaces/atelier
+$ docker volume ls | grep tablespace
+local     nova-services-db_postgres_tablespace

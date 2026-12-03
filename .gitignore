@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+backups/
+*.dump
+*.dump.sha256
+globals_*.sql
+*.log
+.DS_Store
+sujets/
