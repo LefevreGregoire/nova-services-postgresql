@@ -1,204 +1,161 @@
 # TP2 : Sécuriser les accès à PostgreSQL avec les rôles et les permissions
 
-- Entreprise : Nova Services
-- Base : `nova_services` (PostgreSQL 17, Docker)
+## Objectif
 
-Script livré : `sql/04_roles_permissions.sql` (sans mot de passe)
+Le but de ce TP est de donner à chaque utilisateur de la base `nova_services` uniquement les droits dont il a besoin. Il y a deux profils : une analyste, Alice, qui doit seulement consulter les données, et l'application commerciale, qui doit pouvoir enregistrer des commandes sans toucher au catalogue.
 
-Outil utilisé : pgAdmin 4 (Query Tool). Chaque compte a sa propre connexion :
-- « Nova Services » pour `nova_admin` ;
-- « Nova - Alice » pour `alice_analyste` ;
-- « Nova - Application » pour `nova_app`.
+Le script des rôles et des permissions est dans `sql/04_roles_permissions.sql`. Il ne contient aucun mot de passe. Je les ai définis à part et ils sont uniquement dans le fichier `.env`, qui n'est pas versionné.
 
-Les tests passent donc par de vraies connexions avec les comptes testés.
+Toutes les requêtes ont été faites dans le Query Tool de pgAdmin. Les captures sont dans le dossier `captures/`.
 
-Preuves : `captures/tp2_01` à `tp2_36`.
+## Étapes 1 à 3 : création des groupes et des comptes
 
-Les mots de passe d'`alice_analyste` et de `nova_app` ont été définis hors script et sont conservés uniquement dans `.env`, qui est exclu par `.gitignore`. Dans pgAdmin, ils ont été saisis à la création des connexions.
+J'ai créé deux groupes sans droit de connexion (`NOLOGIN`) qui portent les permissions, puis un compte par utilisateur que j'ai rattaché à son groupe.
 
-## 1. Rôles créés
+| Rôle | Type | Connexion | Groupe |
+|---|---|---|---|
+| `nova_lecture` | groupe | non | - |
+| `nova_application` | groupe | non | - |
+| `alice_analyste` | compte d'Alice | oui | `nova_lecture` |
+| `nova_app` | compte de l'application | oui | `nova_application` |
 
-| Nom | Type | LOGIN | Appartenance | Fonction |
+L'intérêt est de définir les droits une seule fois sur le groupe. Pour ajouter un deuxième analyste, il suffira de le rattacher à `nova_lecture`.
+
+![Appartenance des comptes aux groupes](captures/tp2_05_appartenances.jpg)
+
+## Étapes 4 et 5 : accès à la base et permissions métier
+
+J'ai d'abord retiré les droits donnés par défaut à `PUBLIC` sur la base, sur le schéma `ventes` et sur les tables. Ensuite j'ai accordé aux deux groupes `CONNECT` sur la base et `USAGE` sur le schéma, puis `SELECT` sur les quatre tables.
+
+Pour l'application, j'ai ajouté :
+- `INSERT` sur `clients`, `commandes` et `lignes_commande` ;
+- `UPDATE` seulement sur la colonne `stock` de `produits` et sur la colonne `statut` de `commandes`.
+
+Le droit de modification est donné colonne par colonne, ce qui empêche l'application de changer un prix ou le client d'une commande.
+
+## Étape 6 : connexions de test
+
+J'ai créé deux connexions supplémentaires dans pgAdmin : « Nova - Alice » avec le compte `alice_analyste` et « Nova - Application » avec `nova_app`. Tester depuis le compte administrateur ne prouverait rien, puisqu'il a tous les droits. La capture montre que la session est bien ouverte avec `nova_app`.
+
+![Identité de la session de l'application](captures/tp2_06_application_identite.jpg)
+
+## Étape 7 : tests avec le compte d'Alice
+
+Alice peut lire les tables : la requête renvoie les 6 clients.
+
+![Lecture autorisée pour Alice](captures/tp2_01_alice_lecture_autorisee.jpg)
+
+Toutes ses tentatives d'écriture sont refusées. Par exemple, l'insertion d'un client renvoie `permission denied for table clients`.
+
+![Insertion refusée pour Alice](captures/tp2_02_alice_insertion_refusee.jpg)
+
+La modification et la suppression sont refusées de la même façon. Ces tests sont dans les captures `tp2_03` et `tp2_04`.
+
+## Étape 8 : tests avec le compte de l'application
+
+J'ai fait les tests de l'application dans une transaction que j'ai annulée à la fin avec `ROLLBACK`, pour ne pas modifier les données. Dans cette transaction, l'application a pu ajouter un client, une commande et une ligne de commande. Elle a aussi pu passer le stock du clavier de 40 à 41.
+
+![Modification du stock autorisée](captures/tp2_09_application_stock_autorise.jpg)
+
+Après le `ROLLBACK`, le stock est revenu à 40 et le client de test n'existe plus (capture `tp2_10`).
+
+En revanche, la modification du prix est refusée, car l'application n'a pas le droit `UPDATE` sur cette colonne.
+
+![Modification du prix refusée](captures/tp2_12_application_prix_refuse.jpg)
+
+La suppression d'une commande est aussi refusée (capture `tp2_15`). J'ai fait deux tests en plus : changer le client d'une commande et ajouter un produit au catalogue. Les deux sont refusés, ce qui est le comportement voulu.
+
+## Étape 9 : protection de la structure
+
+Avec le compte administrateur, j'ai créé une table de test `ventes.tp2_test_suppression`. L'application n'a pas pu la supprimer (`must be owner of table`) ni créer de nouvelle table dans le schéma `ventes` (`permission denied for schema ventes`).
+
+![Création de table refusée](captures/tp2_18_structure_creation_refusee.jpg)
+
+J'ai ensuite supprimé la table de test.
+
+## Étape 10 : retirer puis rétablir une permission
+
+J'ai retiré à l'application le droit de modifier le stock avec `REVOKE UPDATE (stock)`. Le même test qu'à l'étape 8 est alors refusé.
+
+![Test après le REVOKE](captures/tp2_20_test_apres_revoke.jpg)
+
+Après le `GRANT`, la modification fonctionne de nouveau (capture `tp2_22`).
+
+## Matrice des permissions
+
+| Opération | Alice, attendu | Alice, observé | Application, attendu | Application, observé |
 |---|---|---|---|---|
-| `nova_admin` | Compte existant | oui | - | Administration (propriétaire, superutilisateur) |
-| `nova_lecture` | Groupe | non | - | Consultation |
-| `nova_application` | Groupe | non | - | Opérations applicatives autorisées |
-| `alice_analyste` | Compte humain | oui | `nova_lecture` | Analyste |
-| `nova_app` | Compte applicatif | oui | `nova_application` | Application commerciale |
+| Lire les quatre tables | autorisé | autorisé | autorisé | autorisé |
+| Ajouter un client | refusé | refusé | autorisé | autorisé |
+| Ajouter une commande et ses lignes | refusé | refusé | autorisé | autorisé |
+| Modifier le stock | refusé | refusé | autorisé | autorisé |
+| Modifier le statut d'une commande | refusé | refusé | autorisé | autorisé |
+| Modifier le prix d'un produit | refusé | refusé | refusé | refusé |
+| Supprimer des lignes | refusé | refusé | refusé | refusé |
+| Créer une table dans `ventes` | refusé | refusé | refusé | refusé |
+| Supprimer une table de l'administrateur | refusé | refusé | refusé | refusé |
 
-Capture : `tp2_05_appartenances.jpg` (`pg_auth_members`). On y voit `nova_application → nova_app` et `nova_lecture → alice_analyste`, avec deux membres `LOGIN`.
+Tous les résultats observés correspondent à ce qui était attendu.
 
-![tp2_05_appartenances](captures/tp2_05_appartenances.jpg)
+## Étape 11 : permissions effectives
 
-## 2. Matrice des permissions - résultats observés
+J'ai vérifié les droits avec les fonctions `has_database_privilege`, `has_table_privilege` et `has_column_privilege`. Le résultat est cohérent avec la matrice : Alice peut lire mais pas insérer, et l'application peut modifier le stock mais pas le prix.
 
-| Opération | Alice attendu | Alice observé | Application attendu | Application observé |
-|---|---|---|---|---|
-| Consulter les quatre tables métier | Autorisée | Autorisée (6 clients lus) | Autorisée | Autorisée |
-| Ajouter un client | Refusée | `permission denied for table clients` | Autorisée | client inséré (`RETURNING` id 11), annulé par `ROLLBACK` |
-| Ajouter une commande et ses lignes | Refusée | Refusée (aucun droit `INSERT`, voir `has_table_privilege`) | Autorisée | commande 10 et sa ligne insérées, puis annulées |
-| Modifier le stock | Refusée | `permission denied for table produits` | Autorisée | Clavier passe de 40 à 41 dans la transaction, revient à 40 après `ROLLBACK` |
-| Modifier le statut d'une commande | Refusée | Refusée | Autorisée | `UPDATE 0` (succès, `WHERE FALSE`) |
-| Modifier le prix d'un produit | Refusée | Refusée | Refusée | `permission denied for table produits` |
-| Supprimer des lignes | Refusée | `permission denied for table commandes` | Refusée | `permission denied for table commandes` |
-| Créer une table dans `ventes` | Refusée | `permission denied for schema ventes` | Refusée | `permission denied for schema ventes` |
-| Supprimer une table de l'administrateur | Refusée | Refusée (non propriétaire) | Refusée | `must be owner of table tp2_test_suppression` |
+![Permissions effectives](captures/tp2_23_permissions_effectives.jpg)
 
-Contrôles supplémentaires côté application, tous les deux refusés :
-- remplacer le client d'une commande (`UPDATE … SET client_id`) ;
-- ajouter un produit au catalogue.
+Comme `\dp` n'existe pas dans pgAdmin, j'ai affiché les droits des tables et des colonnes avec une requête sur `pg_class` et `pg_attribute` (capture `tp2_24`).
 
-Les identifiants obtenus pendant les tests (11 pour le client, 10 pour la commande) sont plus grands que le nombre de lignes. Une séquence avance même quand la transaction est annulée : les tests précédents avaient déjà consommé des valeurs.
+## Étape 12 : désactiver le compte d'Alice
 
-### Permissions effectives (`has_*_privilege`, capture `tp2_23`)
+J'ai lancé `ALTER ROLE alice_analyste NOLOGIN`. Le compte ne peut plus se connecter, mais ses sessions déjà ouvertes dans pgAdmin sont toujours actives.
 
-| alice_connexion | alice_schema | alice_lecture | alice_insertion | app_modification_stock | app_modification_prix | app_suppression_commandes |
-|---|---|---|---|---|---|---|
-| true | true | true | false | true | false | false |
+![Sessions d'Alice toujours ouvertes après NOLOGIN](captures/tp2_27_alice_nologin_sessions_restantes.jpg)
 
-![tp2_23_permissions_effectives](captures/tp2_23_permissions_effectives.jpg)
+Une nouvelle connexion avec le compte d'Alice est refusée.
 
-ACL des tables et des colonnes (`pg_class.relacl`, `pg_attribute.attacl`, capture `tp2_24`). Cette requête remplace `\dp` de psql :
+![Connexion refusée](captures/tp2_28_alice_connexion_refusee.jpg)
 
-| Table | Droits table | Droits colonnes |
-|---|---|---|
-| clients | `nova_lecture=r`, `nova_application=ar` | - |
-| commandes | `nova_lecture=r`, `nova_application=ar` | `statut : nova_application=w` |
-| lignes_commande | `nova_lecture=r`, `nova_application=ar` | - |
-| produits | `nova_lecture=r`, `nova_application=r` | `stock : nova_application=w` |
+Pour couper les sessions restantes, j'ai utilisé `pg_terminate_backend` (capture `tp2_29`). J'ai ensuite réactivé le compte avec `ALTER ROLE alice_analyste LOGIN`. Après reconnexion, Alice peut de nouveau lire les données (capture `tp2_32`).
 
-![tp2_24_privileges_tables_colonnes](captures/tp2_24_privileges_tables_colonnes.jpg)
+## Bonus : droits des futures tables
 
-Signification des lettres : `r` = SELECT, `a` = INSERT, `w` = UPDATE. `nova_admin` détient tous les droits (`arwdDxtm`).
+Avec `ALTER DEFAULT PRIVILEGES`, j'ai donné au groupe `nova_lecture` le droit de lecture sur les tables que `nova_admin` créera plus tard dans `ventes`. J'ai créé une table `tp2_evenements` pour tester, et Alice a pu la lire sans `GRANT` supplémentaire.
 
-## 3. Preuves demandées (captures pgAdmin)
+![Lecture d'Alice sur la nouvelle table](captures/tp2_34_bonus_lecture_alice.jpg)
 
-| Livrable | Capture(s) |
-|---|---|
-| Lecture autorisée pour Alice | `tp2_01_alice_lecture_autorisee.jpg`, `tp2_32_alice_reconnectee.jpg` |
-| Écriture refusée pour Alice | `tp2_02_alice_insertion_refusee.jpg`, `tp2_03_alice_modification_refusee.jpg`, `tp2_04_alice_suppression_refusee.jpg`, `tp2_26_alice_creation_table_refusee.jpg` |
-| Vraie connexion de l'application | `tp2_06_application_identite.jpg` (`session_user = nova_app`) |
-| Insertions autorisées (annulées) | `tp2_07_application_insertion_client.jpg`, `tp2_08_application_commande_ligne.jpg` |
-| Modification du stock autorisée pour l'application | `tp2_09_application_stock_autorise.jpg` (41), puis `tp2_10_application_rollback_verification.jpg` (stock 40, client de test absent) |
-| Modification du statut autorisée | `tp2_11_application_statut_autorise.jpg` (`UPDATE 0`) |
-| Modification du prix refusée | `tp2_12_application_prix_refuse.jpg` |
-| Autres refus de l'application | `tp2_13_application_client_commande_refuse.jpg`, `tp2_14_application_ajout_produit_refuse.jpg`, `tp2_15_application_suppression_refusee.jpg` |
-| Protection de la structure | `tp2_16_structure_creation_admin.jpg`, `tp2_17_structure_suppression_refusee.jpg`, `tp2_18_structure_creation_refusee.jpg` |
-| REVOKE puis GRANT de `UPDATE(stock)` | `tp2_19_nettoyage_et_revoke.jpg`, `tp2_20_test_apres_revoke.jpg` (refus), `tp2_21_grant.jpg`, `tp2_22_test_apres_grant.jpg` (`UPDATE 0`) |
-| Permissions effectives | `tp2_23_permissions_effectives.jpg`, `tp2_24_privileges_tables_colonnes.jpg` |
-| Désactivation d'Alice | voir le scénario ci-dessous |
-| Bonus `ALTER DEFAULT PRIVILEGES` | `tp2_33_bonus_default_privileges.jpg`, `tp2_34_bonus_lecture_alice.jpg`, `tp2_35_bonus_nettoyage.jpg` |
-| État final | `tp2_36_etat_final.jpg` |
+J'ai ensuite supprimé la table et retiré la règle (capture `tp2_35`).
 
-![tp2_01_alice_lecture_autorisee](captures/tp2_01_alice_lecture_autorisee.jpg)
+## Questions de compréhension
 
-![tp2_32_alice_reconnectee](captures/tp2_32_alice_reconnectee.jpg)
+Pourquoi ne pas utiliser `GRANT ALL` ?
 
-![tp2_02_alice_insertion_refusee](captures/tp2_02_alice_insertion_refusee.jpg)
+`GRANT ALL` donnerait aussi les droits de suppression et de modification sur toutes les colonnes. Une erreur de l'application pourrait alors effacer ou modifier des données qu'elle ne devrait pas toucher. Il vaut mieux donner seulement ce qui est nécessaire.
 
-![tp2_03_alice_modification_refusee](captures/tp2_03_alice_modification_refusee.jpg)
+Pourquoi l'application peut modifier `stock` mais pas `prix` ?
 
-![tp2_04_alice_suppression_refusee](captures/tp2_04_alice_suppression_refusee.jpg)
+Le droit `UPDATE` a été donné uniquement sur la colonne `stock`. PostgreSQL vérifie chaque colonne utilisée dans le `SET`, donc la modification du prix est refusée.
 
-![tp2_26_alice_creation_table_refusee](captures/tp2_26_alice_creation_table_refusee.jpg)
+1. Différence entre authentification et autorisation : l'authentification vérifie qui se connecte, avec le compte et le mot de passe. L'autorisation définit ce que ce compte a le droit de faire une fois connecté.
+2. Différence entre `LOGIN` et `NOLOGIN` : un rôle `LOGIN` peut ouvrir une session, c'est un compte. Un rôle `NOLOGIN` ne peut pas se connecter et sert de groupe.
+3. Intérêt des groupes : les droits sont définis une seule fois. Ajouter ou retirer un utilisateur se fait en une commande, et tous les membres ont les mêmes droits.
+4. Pourquoi `CONNECT` ne suffit pas : il faut aussi `USAGE` sur le schéma et des droits sur chaque table. Sans eux, la connexion marche mais les requêtes sont refusées.
+5. Différence entre `USAGE` et `CREATE` sur un schéma : `USAGE` permet d'utiliser les objets du schéma, `CREATE` permet d'en créer de nouveaux.
+6. Pourquoi limiter `UPDATE` à certaines colonnes : pour que l'application ne puisse modifier que ce qui concerne son travail, même en cas de bug.
+7. Pourquoi tester avec de vraies connexions : l'administrateur a tous les droits, donc un test fait avec son compte réussit toujours et ne prouve rien.
+8. Pourquoi un `REVOKE` ne suffit pas toujours : un rôle peut avoir le même droit d'une autre façon, par exemple par un autre groupe ou par `PUBLIC`. Il faut vérifier le résultat avec `has_table_privilege`.
+9. `NOLOGIN` ferme-t-il les connexions ouvertes ? Non, il bloque seulement les nouvelles connexions. Je l'ai constaté à l'étape 12 et j'ai dû utiliser `pg_terminate_backend`.
+10. À quoi sert `ALTER DEFAULT PRIVILEGES` ? À définir à l'avance les droits des tables qui seront créées plus tard. Les tables existantes ne sont pas concernées.
 
-![tp2_06_application_identite](captures/tp2_06_application_identite.jpg)
+## Difficultés rencontrées
 
-![tp2_07_application_insertion_client](captures/tp2_07_application_insertion_client.jpg)
+Après le `pg_terminate_backend`, l'onglet d'Alice dans pgAdmin a affiché un message de connexion perdue. C'est l'effet de la commande, qui coupe la session côté serveur. Il a fallu se reconnecter (capture `tp2_31`).
 
-![tp2_08_application_commande_ligne](captures/tp2_08_application_commande_ligne.jpg)
+Les numéros de client et de commande obtenus pendant les tests étaient plus grands que prévu. Une séquence continue d'avancer même quand la transaction est annulée, donc les essais précédents avaient déjà utilisé des numéros.
 
-![tp2_09_application_stock_autorise](captures/tp2_09_application_stock_autorise.jpg)
+## État en fin de TP
 
-![tp2_10_application_rollback_verification](captures/tp2_10_application_rollback_verification.jpg)
+Le compte d'Alice est réactivé et le droit de modifier le stock est rétabli pour l'application. Il ne reste aucune transaction ouverte ni aucune table de test. Les données sont intactes pour le TP3 : 6 clients, 5 produits, 5 commandes et 7 lignes de commande. La 7ᵉ ligne vient du TP1.
 
-![tp2_11_application_statut_autorise](captures/tp2_11_application_statut_autorise.jpg)
+![État final](captures/tp2_36_etat_final.jpg)
 
-![tp2_12_application_prix_refuse](captures/tp2_12_application_prix_refuse.jpg)
-
-![tp2_13_application_client_commande_refuse](captures/tp2_13_application_client_commande_refuse.jpg)
-
-![tp2_14_application_ajout_produit_refuse](captures/tp2_14_application_ajout_produit_refuse.jpg)
-
-![tp2_15_application_suppression_refusee](captures/tp2_15_application_suppression_refusee.jpg)
-
-![tp2_16_structure_creation_admin](captures/tp2_16_structure_creation_admin.jpg)
-
-![tp2_17_structure_suppression_refusee](captures/tp2_17_structure_suppression_refusee.jpg)
-
-![tp2_18_structure_creation_refusee](captures/tp2_18_structure_creation_refusee.jpg)
-
-![tp2_19_nettoyage_et_revoke](captures/tp2_19_nettoyage_et_revoke.jpg)
-
-![tp2_20_test_apres_revoke](captures/tp2_20_test_apres_revoke.jpg)
-
-![tp2_21_grant](captures/tp2_21_grant.jpg)
-
-![tp2_22_test_apres_grant](captures/tp2_22_test_apres_grant.jpg)
-
-![tp2_33_bonus_default_privileges](captures/tp2_33_bonus_default_privileges.jpg)
-
-![tp2_34_bonus_lecture_alice](captures/tp2_34_bonus_lecture_alice.jpg)
-
-![tp2_35_bonus_nettoyage](captures/tp2_35_bonus_nettoyage.jpg)
-
-![tp2_36_etat_final](captures/tp2_36_etat_final.jpg)
-
-### Désactivation d'Alice, pas à pas
-
-1. Alice a une session pgAdmin ouverte : PID 2250, `session_user = alice_analyste` (`tp2_25`).
-
-   ![tp2_25_alice_session_ouverte](captures/tp2_25_alice_session_ouverte.jpg)
-
-2. `ALTER ROLE alice_analyste NOLOGIN;` : `rolcanlogin = false`, mais les deux sessions pgAdmin d'Alice (2216, 2250) sont toujours là (`tp2_27`).
-
-   ![tp2_27_alice_nologin_sessions_restantes](captures/tp2_27_alice_nologin_sessions_restantes.jpg)
-
-3. Une nouvelle connexion d'Alice (ouverture de la base `postgres` dans l'arbre) est refusée par pgAdmin : `FATAL: role "alice_analyste" is not permitted to log in` (`tp2_28_alice_connexion_refusee.jpg`).
-
-   ![tp2_28_alice_connexion_refusee](captures/tp2_28_alice_connexion_refusee.jpg)
-
-4. `pg_terminate_backend(pid)` sur ses sessions renvoie `true` pour 2216 et 2250 (`tp2_29`).
-
-   ![tp2_29_terminate_sessions_alice](captures/tp2_29_terminate_sessions_alice.jpg)
-
-5. `ALTER ROLE alice_analyste LOGIN;` remet `rolcanlogin` à `true` (`tp2_30`).
-
-   ![tp2_30_alice_reactivee](captures/tp2_30_alice_reactivee.jpg)
-
-6. Dans l'onglet d'Alice, pgAdmin signale « The application has lost the database connection » (`tp2_31`). C'est l'effet du `pg_terminate_backend`.
-
-   ![tp2_31_alice_connexion_perdue](captures/tp2_31_alice_connexion_perdue.jpg)
-
-7. Après reconnexion, Alice a un nouveau PID (2388) et lit de nouveau ses 6 clients (`tp2_32`).
-
-## 4. Questions de compréhension
-
-Pourquoi ne pas utiliser `GRANT ALL` pour simplifier ?
-
-`GRANT ALL` donnerait aussi `DELETE`, `TRUNCATE`, `UPDATE` sur toutes les colonnes (dont `prix`), `REFERENCES` et `TRIGGER`. Cela violerait le principe du moindre privilège : une erreur applicative ou une injection SQL pourrait vider ou altérer les tables. On n'accorde que ce que l'usage exige.
-
-Pourquoi l'application peut-elle modifier `stock` mais pas `prix`, dans la même table ?
-
-Parce que le privilège `UPDATE` a été accordé au niveau colonne : `GRANT UPDATE (stock) ON ventes.produits`. PostgreSQL vérifie le droit pour chaque colonne présente dans le `SET` ; `prix` n'étant pas couverte (et aucun `UPDATE` au niveau table n'existant), la requête est refusée.
-
-1. Authentification vs autorisation : L'authentification vérifie qui se connecte (rôle + mot de passe, règles `pg_hba.conf`, attribut `LOGIN`). L'autorisation détermine ce que ce rôle peut faire une fois connecté (`GRANT`/`REVOKE` sur bases, schémas, tables, colonnes).
-2. LOGIN vs NOLOGIN : Un rôle `LOGIN` peut ouvrir une session : c'est un compte. Un rôle `NOLOGIN` ne peut pas se connecter : il sert de groupe porteur de permissions dont héritent ses membres.
-3. Intérêt des groupes : Les droits sont définis une seule fois (RBAC). Ajouter un analyste se résume à `GRANT nova_lecture TO …`, le retirer à un `REVOKE`. Moins de répétitions, moins d'oublis, des droits homogènes et plus faciles à auditer.
-4. Pourquoi `CONNECT` ne suffit pas : Les privilèges sont hiérarchiques et indépendants : `CONNECT` sur la base, puis `USAGE` sur le schéma pour y accéder aux objets, puis `SELECT` (ou autre) sur chaque table. Sans les niveaux inférieurs, on obtient `permission denied for schema` ou `for table`.
-5. `USAGE` vs `CREATE` sur un schéma : `USAGE` permet de résoudre et d'utiliser les objets du schéma (sous réserve des droits sur ces objets). `CREATE` permet d'y créer de nouveaux objets. Les groupes n'ont que `USAGE`, d'où `permission denied for schema ventes` lors du `CREATE TABLE`.
-6. Limiter `UPDATE` à certaines colonnes : Pour que l'application ne fasse que ce qui relève de son métier (stock, statut) et ne puisse pas changer un prix de catalogue ou réattribuer une commande à un autre client, même en cas de bug ou de compromission.
-7. Tester avec de vraies connexions : Depuis `nova_admin` (superutilisateur), tout réussit : le test ne prouverait rien. Seule une session ouverte avec le compte réel (`session_user` = le compte) montre les droits effectivement appliqués, y compris l'authentification (mot de passe, `LOGIN`, `CONNECT`).
-8. Pourquoi `REVOKE` ne garantit pas toujours la disparition d'un accès : Un rôle peut détenir le même droit par plusieurs chemins : attribué directement au compte, via `PUBLIC`, via un autre groupe, en tant que propriétaire de l'objet ou superutilisateur. `REVOKE` ne retire que l'attribution visée. Il faut vérifier avec `has_*_privilege` ou les ACL (`pg_class.relacl`, onglet Security de pgAdmin).
-9. `NOLOGIN` ferme-t-il les connexions existantes ? Non. Il empêche seulement les nouvelles connexions. Les sessions ouvertes doivent être terminées avec `pg_terminate_backend(pid)` (qui annule leurs transactions non validées).
-10. À quoi sert `ALTER DEFAULT PRIVILEGES` ? À définir les droits appliqués automatiquement aux objets créés plus tard par un rôle donné (ici `nova_admin`) dans un schéma donné. Cela ne modifie pas les objets existants. Démontré dans le bonus : Alice a pu lire `tp2_evenements` sans `GRANT` explicite. La règle a ensuite été retirée (`pg_default_acl` vide).
-
-## 5. État en fin de TP (vérifié, capture `tp2_36_etat_final.jpg`)
-
-- `alice_analyste` est réactivée (`LOGIN`) et peut lire les données.
-- `nova_lecture` et `nova_application` restent des groupes `NOLOGIN`.
-- `nova_app` possède exactement les droits de la matrice. `UPDATE(stock)` a été rétabli pour `nova_application`.
-- Aucune transaction ouverte (`idle in transaction` : 0).
-- Tables de test supprimées : seules les 4 tables métier restent dans `ventes`.
-- Données métier : 6 clients, 5 produits, 5 commandes, 7 lignes de commande. La 7ᵉ ligne vient du TP1 (ajout de claviers à la commande de Farid). Tous les tests du TP2 ont été annulés.
-- Aucun privilège par défaut résiduel (`pg_default_acl` : 0).
+Les autres captures du TP sont dans le dossier `captures/`.
