@@ -97,7 +97,7 @@ Execution Time: 0.352 ms
 | Lignes lues puis écartées | 199 800 (66 600 x 3 processus) | 0 |
 | Blocs consultés | 5 556 (toute la table : 544 `hit` + 5 012 `read`) | 203 (3 d'index et 200 de table, tous `hit`) |
 
-Facteur d'accélération = 13,439 / 0,301 environ 45. Le nombre de blocs lus est divisé par environ 27.
+Facteur d'accélération = 13,439 / 0,301, soit environ 45. Le nombre de blocs lus est divisé par environ 27.
 Sans index, la plupart des blocs apparaissent en `read` même après plusieurs exécutions. Pour un parcours séquentiel d'une grande table, PostgreSQL utilise un petit anneau de tampons (ring buffer) au lieu de remplir tout son cache. Les pages viennent alors du cache du système, sans accès disque réel : la mesure reste « à chaud ». Avec l'index, les 203 blocs restent en `shared hit`.
 
 ## 5. Les cinq dernières commandes du client 42 depuis juillet (étape 9)
