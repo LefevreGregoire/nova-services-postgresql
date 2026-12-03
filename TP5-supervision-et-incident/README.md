@@ -29,6 +29,12 @@
 
 Captures : `tp5_01_environnement.jpg`, `tp5_02_produit_reference.jpg` (onglet `nova_admin`).
 
+![tp5_01_environnement](captures/tp5_01_environnement.jpg)
+*tp5_01 — environnement*
+
+![tp5_02_produit_reference](captures/tp5_02_produit_reference.jpg)
+*tp5_02 — produit reference*
+
 | Contrôle | Résultat |
 |---|---|
 | `current_database()`, `current_user` | `nova_services`, `nova_admin` |
@@ -39,6 +45,9 @@ Captures : `tp5_01_environnement.jpg`, `tp5_02_produit_reference.jpg` (onglet `n
 ## 2. Compte de supervision (étape 2)
 
 Script : `sql/05_supervision.sql`. Capture : `tp5_03_compte_supervision.jpg`.
+
+![tp5_03_compte_supervision](captures/tp5_03_compte_supervision.jpg)
+*tp5_03 — compte supervision*
 
 ```sql
 CREATE ROLE nova_monitor
@@ -65,9 +74,24 @@ Le mot de passe a été défini à part, en dehors du script (variable `NOVA_MON
 
 Le compte peut **observer** l'instance mais pas lire les données métier. Un test depuis la session C le confirme : `SELECT count(*) FROM ventes.produits;` renvoie `ERROR: permission denied for schema ventes` (`tp5_07_supervision_sans_acces_metier.jpg`).
 
+![tp5_07_supervision_sans_acces_metier](captures/tp5_07_supervision_sans_acces_metier.jpg)
+*tp5_07 — supervision sans acces metier*
+
 ## 3. Sessions de travail (étapes 3 et 4)
 
 Captures : `tp5_04_session_A.jpg`, `tp5_05_session_B.jpg`, `tp5_06_session_C_supervision.jpg`, `tp5_08_sessions_initiales.jpg`.
+
+![tp5_04_session_A](captures/tp5_04_session_A.jpg)
+*tp5_04 — session A*
+
+![tp5_05_session_B](captures/tp5_05_session_B.jpg)
+*tp5_05 — session B*
+
+![tp5_06_session_C_supervision](captures/tp5_06_session_C_supervision.jpg)
+*tp5_06 — session C supervision*
+
+![tp5_08_sessions_initiales](captures/tp5_08_sessions_initiales.jpg)
+*tp5_08 — sessions initiales*
 
 | Session | Onglet pgAdmin / compte | `application_name` | PID |
 |---|---|---|---|
@@ -113,9 +137,15 @@ Sans incident, à 10:38:20 (`tp5_09_tableau_alertes_initial.jpg`) :
 | Sessions bloquées | 0 | OK |
 | Transactions inactives > 30 secondes | 0 | OK |
 
+![tp5_09_tableau_alertes_initial](captures/tp5_09_tableau_alertes_initial.jpg)
+*tp5_09 — tableau alertes initial*
+
 ## 6. Détecter une requête longue (étape 7)
 
 Session A : `SELECT pg_sleep(60);`. pgAdmin affiche « Waiting for the query to complete… » (`tp5_10_requete_longue_A_en_cours.jpg`).
+
+![tp5_10_requete_longue_A_en_cours](captures/tp5_10_requete_longue_A_en_cours.jpg)
+*tp5_10 — requete longue A en cours*
 
 | Heure | Observation depuis C | Capture |
 |---|---|---|
@@ -123,6 +153,18 @@ Session A : `SELECT pg_sleep(60);`. pgAdmin affiche « Waiting for the query to 
 | 10:39:02 | Tableau : **Requêtes actives > 10 s = 1 ALERTE** | `tp5_12_requete_longue_alerte.jpg` |
 | ≈ 10:39:37 | A : requête terminée en **00:01:00.741** | `tp5_13_requete_longue_terminee.jpg` |
 | 10:39:50 | Tableau : retour à **OK** sur les trois indicateurs | `tp5_14_requete_longue_retour_ok.jpg` |
+
+![tp5_11_requete_longue_activite](captures/tp5_11_requete_longue_activite.jpg)
+*A (915) : `active`, `Timeout / PgSleep`, durée 00:00:12 (tp5_11 — requete longue activite)*
+
+![tp5_12_requete_longue_alerte](captures/tp5_12_requete_longue_alerte.jpg)
+*Tableau : Requêtes actives > 10 s = 1 ALERTE (tp5_12 — requete longue alerte)*
+
+![tp5_13_requete_longue_terminee](captures/tp5_13_requete_longue_terminee.jpg)
+*A : requête terminée en 00:01:00.741 (tp5_13 — requete longue terminee)*
+
+![tp5_14_requete_longue_retour_ok](captures/tp5_14_requete_longue_retour_ok.jpg)
+*Tableau : retour à OK sur les trois indicateurs (tp5_14 — requete longue retour ok)*
 
 On voit l'état `active`, la requête `SELECT pg_sleep(60);`, une durée qui augmente et une attente de type `Timeout / PgSleep`, c'est-à-dire le sommeil demandé.
 
@@ -140,9 +182,16 @@ SET stock = stock + 1
 WHERE nom = 'Clavier'
 RETURNING id, nom, stock, clock_timestamp()::time(0) AS heure_utc;
 ```
+
+![tp5_15_blocage_A_update](captures/tp5_15_blocage_A_update.jpg)
+*tp5_15 — blocage A update*
+
 Résultat : `1 | Clavier | 41 | 10:40:10`. La transaction reste ouverte (icône d'horloge sur la barre de connexion).
 
 **Session B (PID 924), vers 10:40:15 :** la même commande **reste en attente**. pgAdmin affiche « Waiting for the query to complete… » sans aucun résultat (`tp5_16_blocage_B_en_attente.jpg`).
+
+![tp5_16_blocage_B_en_attente](captures/tp5_16_blocage_B_en_attente.jpg)
+*tp5_16 — blocage B en attente*
 
 A détient un verrou sur la ligne `id = 1` jusqu'à la fin de sa transaction. B veut modifier la même ligne et doit donc attendre que A valide ou annule.
 
@@ -154,6 +203,9 @@ Depuis C, à **10:41:07** (`tp5_18_blocage_identification.jpg`) :
 |---|---|---|---|---|---|
 | **915** | tp5_session_a | **idle in transaction** | Client / ClientRead | `{}` | 00:00:57 |
 | **924** | tp5_session_b | **active** | **Lock / transactionid** | **`{915}`** | 00:00:52 |
+
+![tp5_18_blocage_identification](captures/tp5_18_blocage_identification.jpg)
+*tp5_18 — blocage identification*
 
 - B est `active`, mais elle attend un verrou (`Lock / transactionid`) : `pg_blocking_pids(924) = {915}`.
 - A est `idle in transaction` : elle n'exécute rien mais garde sa transaction, et donc son verrou.
@@ -168,6 +220,9 @@ Complément avec `pg_locks`, à la même heure (`tp5_20_blocage_pg_locks.jpg`) :
 | 924 | B | tuple | ExclusiveLock | true | — |
 | 924 | B | transactionid | **ShareLock** | **false** | **903** |
 
+![tp5_20_blocage_pg_locks](captures/tp5_20_blocage_pg_locks.jpg)
+*tp5_20 — blocage pg locks*
+
 Lecture :
 - B a obtenu le verrou sur le tuple.
 - Elle demande ensuite un `ShareLock` sur la transaction **903**, celle de A. Ce verrou est **non accordé** : B attend la fin de la transaction de A.
@@ -181,6 +236,15 @@ Lecture :
 | 10:41:11 | 1 ALERTE | 1 ALERTE | **1 ALERTE** (A inactive depuis plus de 30 s) | `tp5_19_blocage_trois_alertes.jpg` |
 | 10:41:54 | OK | OK | OK (après les ROLLBACK) | `tp5_25_resolution_alertes_ok.jpg` |
 
+![tp5_17_blocage_deux_alertes](captures/tp5_17_blocage_deux_alertes.jpg)
+*1 ALERTE (B attend depuis plus de 10 s) (tp5_17 — blocage deux alertes)*
+
+![tp5_19_blocage_trois_alertes](captures/tp5_19_blocage_trois_alertes.jpg)
+*1 ALERTE (tp5_19 — blocage trois alertes)*
+
+![tp5_25_resolution_alertes_ok](captures/tp5_25_resolution_alertes_ok.jpg)
+*OK (tp5_25 — resolution alertes ok)*
+
 **Un seul incident a donc déclenché les trois alertes.** C'est une attente simple (B attend A), pas un deadlock :
 - un deadlock serait un cycle, avec A qui attend B pendant que B attend A ;
 - PostgreSQL détecte un deadlock de lui-même et annule l'une des deux transactions.
@@ -193,8 +257,21 @@ Lecture :
 | 10:41:30 | l'`UPDATE` de B se termine | `1 | Clavier | 41 | 10:41:30`, après **00:01:16.800** d'attente. B a modifié la valeur d'origine (40) | `tp5_22_resolution_B_debloquee.jpg` |
 | 10:41:38 | `ROLLBACK;` dans B, puis `SELECT` | modification de B annulée, **stock = 40** | `tp5_23_resolution_rollback_B_stock_40.jpg` |
 
+![tp5_21_resolution_rollback_A](captures/tp5_21_resolution_rollback_A.jpg)
+*`ROLLBACK;` dans A (tp5_21 — resolution rollback A)*
+
+![tp5_22_resolution_B_debloquee](captures/tp5_22_resolution_B_debloquee.jpg)
+*l'`UPDATE` de B se termine (tp5_22 — resolution B debloquee)*
+
+![tp5_23_resolution_rollback_B_stock_40](captures/tp5_23_resolution_rollback_B_stock_40.jpg)
+*`ROLLBACK;` dans B, puis `SELECT` (tp5_23 — resolution rollback B stock 40)*
+
 Vérification depuis C :
 - à 10:41:51, A et B sont `idle`, avec `sessions_bloquantes = {}` et sans transaction ouverte (`tp5_24_resolution_sessions_idle.jpg`) ;
+
+  ![tp5_24_resolution_sessions_idle](captures/tp5_24_resolution_sessions_idle.jpg)
+  *tp5_24 — resolution sessions idle*
+
 - à 10:41:54, les trois indicateurs sont à **OK** (`tp5_25`).
 
 ## 10. Limiter l'attente avec lock_timeout (étape 11)
@@ -214,6 +291,9 @@ WHERE nom = 'Clavier';
 
 Onglet *Messages* de B (`tp5_26_lock_timeout_erreur.jpg`) : **Query complete 00:00:05.031**.
 
+![tp5_26_lock_timeout_erreur](captures/tp5_26_lock_timeout_erreur.jpg)
+*tp5_26 — lock timeout erreur*
+
 ```
 ERROR:  canceling statement due to lock timeout
 CONTEXT:  while updating tuple (0,1) in relation "produits"
@@ -222,10 +302,19 @@ SQL state: 55P03
 
 L'`UPDATE` de B est annulé au bout de **5 s** d'attente. La transaction de B passe alors en erreur : l'icône de connexion change, et la commande suivante renvoie `current transaction is aborted, commands ignored until end of transaction block` (SQL state `25P02`, capture `tp5_27_lock_timeout_transaction_avortee.jpg`). Cela dure jusqu'au `ROLLBACK`.
 
+![tp5_27_lock_timeout_transaction_avortee](captures/tp5_27_lock_timeout_transaction_avortee.jpg)
+*tp5_27 — lock timeout transaction avortee*
+
 Nettoyage (`tp5_28_lock_timeout_rollback_reset.jpg`, `tp5_29_etat_final_stock_40.jpg`) :
 - `ROLLBACK` dans B ;
 - dans B, `RESET lock_timeout`, `RESET statement_timeout` et `RESET idle_in_transaction_session_timeout` : `current_setting()` renvoie `0` pour les trois ;
 - `ROLLBACK` dans A, puis les mêmes `RESET` : le stock relu vaut **40**.
+
+![tp5_28_lock_timeout_rollback_reset](captures/tp5_28_lock_timeout_rollback_reset.jpg)
+*tp5_28 — lock timeout rollback reset*
+
+![tp5_29_etat_final_stock_40](captures/tp5_29_etat_final_stock_40.jpg)
+*tp5_29 — etat final stock 40*
 
 | Paramètre | Ce qu'il limite | Conséquence quand la limite est atteinte |
 |---|---|---|
@@ -255,6 +344,12 @@ Dans pgAdmin, l'équivalent graphique est le bouton « Terminate session » du *
 ## 12. Taille et maintenance (étape 12)
 
 Captures : `tp5_30_taille_base.jpg`, `tp5_31_maintenance_tables.jpg` (depuis C, `nova_monitor`). Preuve terminal : `preuves/02_disque_conteneurs_sauvegarde.txt`.
+
+![tp5_30_taille_base](captures/tp5_30_taille_base.jpg)
+*tp5_30 — taille base*
+
+![tp5_31_maintenance_tables](captures/tp5_31_maintenance_tables.jpg)
+*tp5_31 — maintenance tables*
 
 **Taille de la base :** `nova_services` occupe **63 MB**. L'essentiel vient de `atelier_perf.commandes`, créée au TP4.
 

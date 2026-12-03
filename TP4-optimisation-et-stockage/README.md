@@ -9,6 +9,9 @@
 > **Protocole de mesure (pgAdmin) :** pour chaque requête, une exécution de préparation (non comptée) puis trois exécutions mesurées avec le bouton *Execute*. On relève l'`Execution Time` affiché sur la dernière ligne du plan, puis on calcule la médiane. La capture montre le plan de la 3ᵉ exécution.
 > Les mesures ont été **refaites le 03/12/2026** à partir de l'état initial : les deux index ont été supprimés, puis `ANALYZE` a été lancé (capture `tp4_02a_suppression_index_etat_initial.jpg`). Les temps diffèrent donc un peu de ceux du 30/11, mais les plans et les blocs sont identiques.
 
+![tp4_02a_suppression_index_etat_initial](captures/tp4_02a_suppression_index_etat_initial.jpg)
+*tp4_02a — suppression index etat initial*
+
 ---
 
 ## 1. Préparation (étapes 1 à 3)
@@ -24,6 +27,9 @@
 ## 2. Statistiques et stockage initial (étape 4)
 
 `ANALYZE atelier_perf.commandes;` a été exécuté. Capture : `tp4_01_taille_initiale.jpg`.
+
+![tp4_01_taille_initiale](captures/tp4_01_taille_initiale.jpg)
+*tp4_01 — taille initiale*
 
 | Table | Index | Total |
 |---|---|---|
@@ -53,7 +59,13 @@ Gather  (cost=1000.00..7617.57 rows=199 width=26) (actual time=0.365..13.359 row
 Execution Time: 13.439 ms
 ```
 
+![tp4_02_plan_avant_index](captures/tp4_02_plan_avant_index.jpg)
+*tp4_02 — plan avant index*
+
 Index créé : `CREATE INDEX idx_perf_commandes_client ON atelier_perf.commandes (client_id);` (B-tree), suivi de `ANALYZE`. `pg_indexes` liste bien `commandes_pkey` et `idx_perf_commandes_client` (capture `tp4_03a_index_simple_cree.jpg`).
+
+![tp4_03a_index_simple_cree](captures/tp4_03a_index_simple_cree.jpg)
+*tp4_03a — index simple cree*
 
 **Plan après** (capture `tp4_03_plan_apres_index_simple.jpg`) :
 ```
@@ -66,6 +78,9 @@ Bitmap Heap Scan on commandes  (cost=5.84..681.89 rows=199 width=26) (actual tim
         Buffers: shared hit=3
 Execution Time: 0.352 ms
 ```
+
+![tp4_03_plan_apres_index_simple](captures/tp4_03_plan_apres_index_simple.jpg)
+*tp4_03 — plan apres index simple*
 
 | Mesure | Sans index sur client_id | Avec idx_perf_commandes_client |
 |---|---|---|
@@ -101,6 +116,10 @@ Limit  (actual time=0.391..0.393 rows=5)              Buffers: shared hit=203
               ->  Bitmap Index Scan on idx_perf_commandes_client  (rows=200)
 Execution Time: 0.427 ms
 ```
+
+![tp4_04_dernieres_commandes_index_simple](captures/tp4_04_dernieres_commandes_index_simple.jpg)
+*tp4_04 — dernieres commandes index simple*
+
 L'index simple retrouve les 200 commandes du client. Il faut ensuite lire les 200 pages, écarter 99 lignes avec le filtre sur la date, puis **trier** les 101 lignes restantes pour en garder 5 (nœud `Sort`).
 
 Index composé créé : `CREATE INDEX idx_perf_commandes_client_date ON atelier_perf.commandes (client_id, date_commande DESC);`, suivi de `ANALYZE`.
@@ -114,6 +133,9 @@ Limit  (cost=0.42..20.72 rows=5 width=26) (actual time=0.031..0.039 rows=5 loops
         Buffers: shared hit=8
 Execution Time: 0.056 ms
 ```
+
+![tp4_05_dernieres_commandes_index_compose](captures/tp4_05_dernieres_commandes_index_compose.jpg)
+*tp4_05 — dernieres commandes index compose*
 
 | Mesure | Index simple | Index composé |
 |---|---|---|
@@ -132,11 +154,17 @@ Le plan a changé de nature. Les deux conditions (`client_id`, puis la plage de 
 
 `EXPLAIN (ANALYZE, BUFFERS) SELECT SUM(montant) FROM atelier_perf.commandes;` (capture `tp4_06_sum_seq_scan.jpg`) donne le plan `Finalize Aggregate → Gather → Partial Aggregate → Parallel Seq Scan` sur les 5 556 blocs (`hit=1734 read=3822`). Exécutions : 18,043 / 19,478 / 19,214 ms, soit une médiane de **19,214 ms**.
 
+![tp4_06_sum_seq_scan](captures/tp4_06_sum_seq_scan.jpg)
+*tp4_06 — sum seq scan*
+
 **L'index sur `client_id` peut-il éviter de lire les montants de toutes les lignes ?** Non. La requête a besoin du montant de chacune des 200 000 lignes, et aucun index ne contient `montant`. Passer par un index ajouterait des lectures sans en éviter aucune. Le parcours séquentiel, ici parallélisé, est donc le bon choix.
 
 ## 7. Coût des index (étape 11)
 
 Capture : `tp4_07_taille_apres_index.jpg` (index recréés le 03/12, tailles identiques).
+
+![tp4_07_taille_apres_index](captures/tp4_07_taille_apres_index.jpg)
+*tp4_07 — taille apres index*
 
 | Index | Taille |
 |---|---|
@@ -199,12 +227,18 @@ ALTER TABLE atelier_perf.commandes SET TABLESPACE tp4_stockage;
 | idx_perf_commandes_client | index | pg_default | `base/16389/16602` |
 | commandes_pkey | index | pg_default | `base/16389/16600` |
 
+![tp4_08_placement_tablespace](captures/tp4_08_placement_tablespace.jpg)
+*tp4_08 — placement tablespace*
+
 - Le répertoire du tablespace occupe **50 Mo** (`du -sh`, preuve `preuves/02_taille_repertoire_tablespace.txt`).
 - Déplacer la table **n'a pas** déplacé ses deux autres index.
 
 **Vérifications après le déplacement :**
 - `COUNT(*)` donne 200 000, et 200 pour le client 42.
 - La requête optimisée utilise toujours `Index Scan using idx_perf_commandes_client_date` avec 8 blocs (capture `tp4_09_plan_apres_deplacement.jpg`). La première exécution montre `shared read=8`, car les fichiers venaient d'être réécrits et n'étaient plus en cache. Les suivantes reviennent à `shared hit=8` en 0,05 ms.
+
+  ![tp4_09_plan_apres_deplacement](captures/tp4_09_plan_apres_deplacement.jpg)
+  *tp4_09 — plan apres deplacement*
 
 **Ce que le déplacement démontre réellement :** on sait **placer** des objets précis (table, index) dans un emplacement choisi, et les données comme les plans restent intacts. Il ne démontre **aucun gain de performance** : les deux volumes Docker sont sur le même disque de l'hôte, et une seule mesure, influencée par le cache, ne permet pas de comparer des supports.
 
@@ -222,6 +256,9 @@ Preuve (capture `tp4_10_retour_stockage_initial.jpg` ; répertoire vide : `preuv
 - Les 4 objets d'`atelier_perf` sont dans `pg_default`.
 - Le répertoire du volume est vide.
 - `atelier_perf.commandes` contient toujours 200 000 lignes, et les données `ventes` sont intactes.
+
+![tp4_10_retour_stockage_initial](captures/tp4_10_retour_stockage_initial.jpg)
+*tp4_10 — retour stockage initial*
 
 Le volume `postgres_tablespace` reste déclaré dans Compose, sans être utilisé.
 

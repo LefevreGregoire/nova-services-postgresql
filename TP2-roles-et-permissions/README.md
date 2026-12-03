@@ -26,6 +26,9 @@ Les tests passent donc par de **vraies connexions** avec les comptes testés.
 
 Capture : `tp2_05_appartenances.jpg` (`pg_auth_members`). On y voit `nova_application → nova_app` et `nova_lecture → alice_analyste`, avec deux membres `LOGIN`.
 
+![tp2_05_appartenances](captures/tp2_05_appartenances.jpg)
+*tp2_05 — appartenances*
+
 ## 2. Matrice des permissions — résultats observés
 
 | Opération | Alice attendu | Alice observé | Application attendu | Application observé |
@@ -52,6 +55,9 @@ Contrôles supplémentaires côté application, tous les deux refusés :
 |---|---|---|---|---|---|---|
 | true | true | true | false | true | false | false |
 
+![tp2_23_permissions_effectives](captures/tp2_23_permissions_effectives.jpg)
+*tp2_23 — permissions effectives*
+
 ACL des tables et des colonnes (`pg_class.relacl`, `pg_attribute.attacl`, capture `tp2_24`). Cette requête remplace `\dp` de psql :
 
 | Table | Droits table | Droits colonnes |
@@ -60,6 +66,9 @@ ACL des tables et des colonnes (`pg_class.relacl`, `pg_attribute.attacl`, captur
 | commandes | `nova_lecture=r`, `nova_application=ar` | `statut : nova_application=w` |
 | lignes_commande | `nova_lecture=r`, `nova_application=ar` | — |
 | produits | `nova_lecture=r`, `nova_application=r` | `stock : nova_application=w` |
+
+![tp2_24_privileges_tables_colonnes](captures/tp2_24_privileges_tables_colonnes.jpg)
+*tp2_24 — privileges tables colonnes*
 
 Signification des lettres : `r` = SELECT, `a` = INSERT, `w` = UPDATE. `nova_admin` détient tous les droits (`arwdDxtm`).
 
@@ -82,14 +91,119 @@ Signification des lettres : `r` = SELECT, `a` = INSERT, `w` = UPDATE. `nova_admi
 | Bonus `ALTER DEFAULT PRIVILEGES` | `tp2_33_bonus_default_privileges.jpg`, `tp2_34_bonus_lecture_alice.jpg`, `tp2_35_bonus_nettoyage.jpg` |
 | État final | `tp2_36_etat_final.jpg` |
 
+![tp2_01_alice_lecture_autorisee](captures/tp2_01_alice_lecture_autorisee.jpg)
+*Lecture autorisée pour Alice (tp2_01 — alice lecture autorisee)*
+
+![tp2_32_alice_reconnectee](captures/tp2_32_alice_reconnectee.jpg)
+*Lecture autorisée pour Alice (tp2_32 — alice reconnectee)*
+
+![tp2_02_alice_insertion_refusee](captures/tp2_02_alice_insertion_refusee.jpg)
+*Écriture refusée pour Alice (tp2_02 — alice insertion refusee)*
+
+![tp2_03_alice_modification_refusee](captures/tp2_03_alice_modification_refusee.jpg)
+*Écriture refusée pour Alice (tp2_03 — alice modification refusee)*
+
+![tp2_04_alice_suppression_refusee](captures/tp2_04_alice_suppression_refusee.jpg)
+*Écriture refusée pour Alice (tp2_04 — alice suppression refusee)*
+
+![tp2_26_alice_creation_table_refusee](captures/tp2_26_alice_creation_table_refusee.jpg)
+*Écriture refusée pour Alice (tp2_26 — alice creation table refusee)*
+
+![tp2_06_application_identite](captures/tp2_06_application_identite.jpg)
+*Vraie connexion de l'application (tp2_06 — application identite)*
+
+![tp2_07_application_insertion_client](captures/tp2_07_application_insertion_client.jpg)
+*Insertions autorisées (annulées) (tp2_07 — application insertion client)*
+
+![tp2_08_application_commande_ligne](captures/tp2_08_application_commande_ligne.jpg)
+*Insertions autorisées (annulées) (tp2_08 — application commande ligne)*
+
+![tp2_09_application_stock_autorise](captures/tp2_09_application_stock_autorise.jpg)
+*Modification du stock autorisée pour l'application (tp2_09 — application stock autorise)*
+
+![tp2_10_application_rollback_verification](captures/tp2_10_application_rollback_verification.jpg)
+*Modification du stock autorisée pour l'application (tp2_10 — application rollback verification)*
+
+![tp2_11_application_statut_autorise](captures/tp2_11_application_statut_autorise.jpg)
+*Modification du statut autorisée (tp2_11 — application statut autorise)*
+
+![tp2_12_application_prix_refuse](captures/tp2_12_application_prix_refuse.jpg)
+*Modification du prix refusée (tp2_12 — application prix refuse)*
+
+![tp2_13_application_client_commande_refuse](captures/tp2_13_application_client_commande_refuse.jpg)
+*Autres refus de l'application (tp2_13 — application client commande refuse)*
+
+![tp2_14_application_ajout_produit_refuse](captures/tp2_14_application_ajout_produit_refuse.jpg)
+*Autres refus de l'application (tp2_14 — application ajout produit refuse)*
+
+![tp2_15_application_suppression_refusee](captures/tp2_15_application_suppression_refusee.jpg)
+*Autres refus de l'application (tp2_15 — application suppression refusee)*
+
+![tp2_16_structure_creation_admin](captures/tp2_16_structure_creation_admin.jpg)
+*Protection de la structure (tp2_16 — structure creation admin)*
+
+![tp2_17_structure_suppression_refusee](captures/tp2_17_structure_suppression_refusee.jpg)
+*Protection de la structure (tp2_17 — structure suppression refusee)*
+
+![tp2_18_structure_creation_refusee](captures/tp2_18_structure_creation_refusee.jpg)
+*Protection de la structure (tp2_18 — structure creation refusee)*
+
+![tp2_19_nettoyage_et_revoke](captures/tp2_19_nettoyage_et_revoke.jpg)
+*REVOKE puis GRANT de `UPDATE(stock)` (tp2_19 — nettoyage et revoke)*
+
+![tp2_20_test_apres_revoke](captures/tp2_20_test_apres_revoke.jpg)
+*REVOKE puis GRANT de `UPDATE(stock)` (tp2_20 — test apres revoke)*
+
+![tp2_21_grant](captures/tp2_21_grant.jpg)
+*REVOKE puis GRANT de `UPDATE(stock)` (tp2_21 — grant)*
+
+![tp2_22_test_apres_grant](captures/tp2_22_test_apres_grant.jpg)
+*REVOKE puis GRANT de `UPDATE(stock)` (tp2_22 — test apres grant)*
+
+![tp2_33_bonus_default_privileges](captures/tp2_33_bonus_default_privileges.jpg)
+*Bonus `ALTER DEFAULT PRIVILEGES` (tp2_33 — bonus default privileges)*
+
+![tp2_34_bonus_lecture_alice](captures/tp2_34_bonus_lecture_alice.jpg)
+*Bonus `ALTER DEFAULT PRIVILEGES` (tp2_34 — bonus lecture alice)*
+
+![tp2_35_bonus_nettoyage](captures/tp2_35_bonus_nettoyage.jpg)
+*Bonus `ALTER DEFAULT PRIVILEGES` (tp2_35 — bonus nettoyage)*
+
+![tp2_36_etat_final](captures/tp2_36_etat_final.jpg)
+*État final (tp2_36 — etat final)*
+
 ### Désactivation d'Alice, pas à pas
 
 1. Alice a une session pgAdmin ouverte : PID 2250, `session_user = alice_analyste` (`tp2_25`).
+
+   ![tp2_25_alice_session_ouverte](captures/tp2_25_alice_session_ouverte.jpg)
+   *tp2_25 — alice session ouverte*
+
 2. `ALTER ROLE alice_analyste NOLOGIN;` : `rolcanlogin = false`, mais **les deux sessions pgAdmin d'Alice (2216, 2250) sont toujours là** (`tp2_27`).
+
+   ![tp2_27_alice_nologin_sessions_restantes](captures/tp2_27_alice_nologin_sessions_restantes.jpg)
+   *tp2_27 — alice nologin sessions restantes*
+
 3. Une nouvelle connexion d'Alice (ouverture de la base `postgres` dans l'arbre) est refusée par pgAdmin : `FATAL: role "alice_analyste" is not permitted to log in` (`tp2_28_alice_connexion_refusee.jpg`).
+
+   ![tp2_28_alice_connexion_refusee](captures/tp2_28_alice_connexion_refusee.jpg)
+   *tp2_28 — alice connexion refusee*
+
 4. `pg_terminate_backend(pid)` sur ses sessions renvoie `true` pour 2216 et 2250 (`tp2_29`).
+
+   ![tp2_29_terminate_sessions_alice](captures/tp2_29_terminate_sessions_alice.jpg)
+   *tp2_29 — terminate sessions alice*
+
 5. `ALTER ROLE alice_analyste LOGIN;` remet `rolcanlogin` à `true` (`tp2_30`).
+
+   ![tp2_30_alice_reactivee](captures/tp2_30_alice_reactivee.jpg)
+   *tp2_30 — alice reactivee*
+
 6. Dans l'onglet d'Alice, pgAdmin signale « The application has lost the database connection » (`tp2_31`). C'est l'effet du `pg_terminate_backend`.
+
+   ![tp2_31_alice_connexion_perdue](captures/tp2_31_alice_connexion_perdue.jpg)
+   *tp2_31 — alice connexion perdue*
+
 7. Après reconnexion, Alice a un nouveau PID (2388) et lit de nouveau ses 6 clients (`tp2_32`).
 
 ## 4. Questions de compréhension

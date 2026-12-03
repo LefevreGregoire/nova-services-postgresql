@@ -41,6 +41,12 @@ Requêtes exécutées dans pgAdmin (Query Tool `nova_services`, compte `nova_adm
 
 Captures pgAdmin : `tp3_01_reference_comptages.jpg`, `tp3_02_reference_montants.jpg`
 
+![tp3_01_reference_comptages](captures/tp3_01_reference_comptages.jpg)
+*tp3_01 — reference comptages*
+
+![tp3_02_reference_montants](captures/tp3_02_reference_montants.jpg)
+*tp3_02 — reference montants*
+
 | Table | Lignes |
 |---|---|
 | clients | 6 |
@@ -169,6 +175,12 @@ Restauration terminée en 0 secondes.
 - `SELECT COUNT(*) FROM ventes.clients` renvoie **6**, la lecture est autorisée.
 - `UPDATE ventes.produits SET stock = stock + 1 WHERE nom = 'Clavier'` renvoie **`ERROR: permission denied for table produits`**, l'écriture est refusée.
 
+![tp3_07_alice_restauree_lecture](captures/tp3_07_alice_restauree_lecture.jpg)
+*tp3_07 — alice restauree lecture*
+
+![tp3_08_alice_restauree_ecriture_refusee](captures/tp3_08_alice_restauree_ecriture_refusee.jpg)
+*tp3_08 — alice restauree ecriture refusee*
+
 ### Captures pgAdmin (Query Tool, compte `nova_admin` sauf mention)
 
 | Preuve | Base | Capture |
@@ -182,6 +194,21 @@ Restauration terminée en 0 secondes.
 | Alice : lecture autorisée (6 clients), compte `alice_analyste` | `nova_services_restauree` | `captures/tp3_07_alice_restauree_lecture.jpg` |
 | Alice : écriture refusée (`permission denied for table produits`) | `nova_services_restauree` | `captures/tp3_08_alice_restauree_ecriture_refusee.jpg` |
 | Sauvegarde graphique (bonus) | `nova_services` | `captures/tp3_bonus_backup_pgadmin.jpg` |
+
+![tp3_03_incident_suppression](captures/tp3_03_incident_suppression.jpg)
+*Incident : 0 ligne de commande restante, client postérieur présent (tp3_03 — incident suppression)*
+
+![tp3_04_restauree_comptages](captures/tp3_04_restauree_comptages.jpg)
+*Comptages après restauration, identiques à la référence (tp3_04 — restauree comptages)*
+
+![tp3_05_restauree_montants](captures/tp3_05_restauree_montants.jpg)
+*Montants par commande après restauration, identiques (tp3_05 — restauree montants)*
+
+![tp3_06_restauree_coherence_permissions](captures/tp3_06_restauree_coherence_permissions.jpg)
+*Aucune ligne orpheline, client postérieur absent, permissions conservées (tp3_06 — restauree coherence permissions)*
+
+![tp3_bonus_backup_pgadmin](captures/tp3_bonus_backup_pgadmin.jpg)
+*Sauvegarde graphique (bonus) (tp3_bonus — backup pgadmin)*
 
 ## 8. Tableau de compte rendu
 

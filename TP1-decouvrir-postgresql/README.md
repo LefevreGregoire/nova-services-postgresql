@@ -42,6 +42,9 @@ Serveur enregistré dans pgAdmin sous le nom `Nova Services` : hôte `postgres`,
 
 Capture : `tp1_01_base_version.jpg`.
 
+![tp1_01_base_version](captures/tp1_01_base_version.jpg)
+*tp1_01 — base version*
+
 | base_actuelle | utilisateur | version_postgresql |
 |---|---|---|
 | `nova_services` | `nova_admin` | PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) |
@@ -51,6 +54,12 @@ Capture : `tp1_01_base_version.jpg`.
 ## 4. Schéma et tables (étape 5)
 
 Script : `sql/01_structure.sql`, exécuté en une seule transaction (`BEGIN` … `COMMIT`). Capture : `tp1_02_quatre_tables_comptages.jpg` (arborescence *Schemas → ventes → Tables (4)* dans l'Object Explorer) et `tp1_21_information_schema.jpg`.
+
+![tp1_02_quatre_tables_comptages](captures/tp1_02_quatre_tables_comptages.jpg)
+*tp1_02 — quatre tables comptages*
+
+![tp1_21_information_schema](captures/tp1_21_information_schema.jpg)
+*tp1_21 — information schema*
 
 **Les quatre tables** : `clients`, `commandes`, `lignes_commande`, `produits`, visibles dans l'arborescence pgAdmin.
 
@@ -82,6 +91,21 @@ Requêtes : `sql/03_requetes.sql`. Captures : `tp1_03_clients.jpg`, `tp1_04_clie
 - Produits du plus cher au moins cher : Écran 24 pouces (189,90), Station USB-C (89,90), Clavier (49,90), Casque audio (39,90), Souris (24,90).
 - `JOIN ventes.clients ON cl.id = co.client_id` associe chaque commande au nom de son client.
 
+![tp1_03_clients](captures/tp1_03_clients.jpg)
+*tp1_03 — clients*
+
+![tp1_04_clients_bordeaux](captures/tp1_04_clients_bordeaux.jpg)
+*tp1_04 — clients bordeaux*
+
+![tp1_05_produits_prix](captures/tp1_05_produits_prix.jpg)
+*tp1_05 — produits prix*
+
+![tp1_06_commandes_clients](captures/tp1_06_commandes_clients.jpg)
+*tp1_06 — commandes clients*
+
+![tp1_07_mini_exercice_stock](captures/tp1_07_mini_exercice_stock.jpg)
+*tp1_07 — mini exercice stock*
+
 **Mini-exercice : produits dont le stock est inférieur à 35**
 ```sql
 SELECT nom, prix, stock
@@ -96,6 +120,21 @@ Résultat : **Ecran 24 pouces (25)** et **Station USB-C (30)**, conforme à l'at
 Captures : `tp1_09_commande_farid.jpg`, `tp1_10_produit_clavier.jpg`, `tp1_11_insert_claviers_farid.jpg`, `tp1_08_montants_avant.jpg`, `tp1_12_montants_apres.jpg`.
 - Client créé : `id 6`, **Farid Moreau**, `farid@example.com`, Toulouse.
 - Commande créée en retrouvant le client par son email (`INSERT … SELECT … WHERE email = …`) : **commande 5**, `en_attente`, sans aucune ligne au départ.
+
+![tp1_09_commande_farid](captures/tp1_09_commande_farid.jpg)
+*tp1_09 — commande farid*
+
+![tp1_10_produit_clavier](captures/tp1_10_produit_clavier.jpg)
+*tp1_10 — produit clavier*
+
+![tp1_11_insert_claviers_farid](captures/tp1_11_insert_claviers_farid.jpg)
+*tp1_11 — insert claviers farid*
+
+![tp1_08_montants_avant](captures/tp1_08_montants_avant.jpg)
+*tp1_08 — montants avant*
+
+![tp1_12_montants_apres](captures/tp1_12_montants_apres.jpg)
+*tp1_12 — montants apres*
 
 **Mini-exercice : ajouter deux claviers à cette commande**
 1. Identifiant de la commande : `5`.
@@ -137,6 +176,24 @@ Chaque test a été lancé seul dans le Query Tool, en auto-commit ; l'erreur s'
 | `tp1_17_test_quantite_nulle.jpg` | Ligne de commande avec quantité 0 | `lignes_quantite_positive` (CHECK) | une ligne vide qui ne correspond à aucune vente | `violates check constraint "lignes_quantite_positive"` |
 | `tp1_25_test_suppression_client.jpg` | Supprimer Alice (id 1) | `commandes_client_fk` (FOREIGN KEY, côté référencé) | supprimer un client en laissant ses commandes pointer vers rien | `update or delete on table "clients" violates foreign key constraint "commandes_client_fk"` — `Key (id)=(1) is still referenced from table "commandes".` |
 
+![tp1_13_test_prix_negatif](captures/tp1_13_test_prix_negatif.jpg)
+*Produit à −10,00 € (tp1_13 — test prix negatif)*
+
+![tp1_14_test_email_doublon](captures/tp1_14_test_email_doublon.jpg)
+*Réutiliser `alice@example.com` (tp1_14 — test email doublon)*
+
+![tp1_15_test_client_inexistant](captures/tp1_15_test_client_inexistant.jpg)
+*Commande pour le client 999 (tp1_15 — test client inexistant)*
+
+![tp1_16_test_statut_invalide](captures/tp1_16_test_statut_invalide.jpg)
+*Commande au statut `perdue` (tp1_16 — test statut invalide)*
+
+![tp1_17_test_quantite_nulle](captures/tp1_17_test_quantite_nulle.jpg)
+*Ligne de commande avec quantité 0 (tp1_17 — test quantite nulle)*
+
+![tp1_25_test_suppression_client](captures/tp1_25_test_suppression_client.jpg)
+*Supprimer Alice (id 1) (tp1_25 — test suppression client)*
+
 **Deux erreurs de contrainte expliquées :**
 - **CHECK `produits_prix_positif`** : PostgreSQL évalue `prix >= 0` sur la ligne avant de l'écrire. La condition est fausse, donc l'insertion entière est refusée. Le détail montre la ligne rejetée : `(7, Produit incorrect, -10.00, 5)`. L'identifiant 7 a quand même été pris dans la séquence : une séquence ne revient jamais en arrière, ce qui laisse un « trou » sans conséquence (l'identifiant 6 avait été consommé de la même façon lors de la première exécution du test).
 - **FOREIGN KEY `commandes_client_fk` sur un `DELETE`** : la contrainte protège aussi la table référencée. Alice (id 1) a les commandes 1 et 3. Comme aucune action `ON DELETE` n'est définie (comportement `NO ACTION`), la suppression est refusée pour ne pas laisser de commandes sans client. Pour supprimer ce client, il faudrait d'abord traiter ses commandes, ou définir explicitement `ON DELETE CASCADE` ou `SET NULL`, selon la règle métier.
@@ -146,6 +203,15 @@ Ces règles sont appliquées par le serveur lui-même : elles protègent les don
 ## 9. Annuler une modification (étape 10)
 
 Les commandes ont été lancées dans le même Query Tool, donc la même session. Captures : `tp1_18_stock_avant_transaction.jpg`, `tp1_19_transaction_update.jpg` (pendant la transaction, pgAdmin affiche une icône d'horloge sur la connexion : transaction ouverte), `tp1_20_rollback.jpg`.
+
+![tp1_18_stock_avant_transaction](captures/tp1_18_stock_avant_transaction.jpg)
+*tp1_18 — stock avant transaction*
+
+![tp1_19_transaction_update](captures/tp1_19_transaction_update.jpg)
+*tp1_19 — transaction update*
+
+![tp1_20_rollback](captures/tp1_20_rollback.jpg)
+*tp1_20 — rollback*
 
 | Moment | Commande | Stock du clavier |
 |---|---|---|
@@ -161,6 +227,12 @@ Le stock est bien revenu à sa valeur initiale. **`COMMIT;`** aurait validé la 
 Captures : `tp1_21_information_schema.jpg`, `tp1_22_taille_base.jpg`, `tp1_23_taille_tables.jpg`.
 - `information_schema.tables` liste bien les **4 tables** de `ventes`.
 - **Taille de la base** : `nova_services` fait **63 MB**. Ce chiffre comprend les 200 000 lignes du TP4 (`atelier_perf`). Une base vide comme `template1` occupe déjà 7,6 MB.
+
+![tp1_22_taille_base](captures/tp1_22_taille_base.jpg)
+*tp1_22 — taille base*
+
+![tp1_23_taille_tables](captures/tp1_23_taille_tables.jpg)
+*tp1_23 — taille tables*
 
 | Table | Données | Index | Taille totale |
 |---|---|---|---|
@@ -179,6 +251,12 @@ Captures : `tp1_21_information_schema.jpg`, `tp1_22_taille_base.jpg`, `tp1_23_ta
 ## 11. Persistance des données (étape 12)
 
 Captures : `tp1_24_persistance_avant.jpg` et `tp1_26_persistance_apres.jpg` (Query Tool). Sortie du terminal : `preuves/12_persistance_down_up_pgadmin.txt`.
+
+![tp1_24_persistance_avant](captures/tp1_24_persistance_avant.jpg)
+*tp1_24 — persistance avant*
+
+![tp1_26_persistance_apres](captures/tp1_26_persistance_apres.jpg)
+*tp1_26 — persistance apres*
 
 | | Avant | Après `docker compose down` puis `up -d` |
 |---|---|---|
