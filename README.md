@@ -1,7 +1,8 @@
-# Nova Services — Administration PostgreSQL (TP1 à TP5)
+# Nova Services : Administration PostgreSQL (TP1 à TP5)
 
 Travaux pratiques d'administration PostgreSQL réalisés sur la base fictive `nova_services` de l'entreprise Nova Services.
-Environnement : **PostgreSQL 17** et **pgAdmin 4** sous Docker Compose. Tout le SQL a été exécuté dans le **Query Tool de pgAdmin**, et chaque étape est prouvée par une capture.
+
+Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose. Tout le SQL a été exécuté dans le Query Tool de pgAdmin, et chaque étape est prouvée par une capture.
 
 | TP | Sujet | Compte rendu |
 |---|---|---|
