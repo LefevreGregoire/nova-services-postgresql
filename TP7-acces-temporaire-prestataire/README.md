@@ -21,6 +21,8 @@ J'ai travaillé avec trois postes, comme demandé dans le sujet :
 
 Le sujet utilise `docker compose -f compose.yml`. Dans mon projet, le fichier s'appelle `compose.yaml`, qui est un nom reconnu par défaut, donc j'ai retiré l'option `-f`. Les heures indiquées sont en UTC, comme sur le serveur.
 
+Les étapes 1 à 3 du sujet présentent le contexte, les objectifs et l'organisation en trois terminaux. Elles ne demandent aucune manipulation, c'est pourquoi le compte rendu commence à l'étape 4.
+
 ## Étape 4 : demande d'habilitation
 
 J'ai rempli la fiche avant de créer quoi que ce soit.
@@ -112,8 +114,6 @@ La vue s'exécute avec les droits de son propriétaire, `nova_admin`. Le prestat
 
 ## Étape 7 : rôle de permissions et compte nominatif
 
-### Rôle de diagnostic
-
 Le rôle `nova_diagnostic_temp` ne peut pas se connecter. Il sert seulement à regrouper les trois droits nécessaires : se connecter à la base, entrer dans le schéma de diagnostic et lire la vue.
 
 ```sql
@@ -133,8 +133,6 @@ GRANT SELECT
 ```
 
 Je n'ai pas accordé `pg_monitor`, car ce rôle donne accès à beaucoup de vues de statistiques de toute l'instance. Pour cette mission, la vue limitée suffit.
-
-### Compte du prestataire
 
 Le compte `presta_lea_martin` est créé désactivé (`NOLOGIN`), sans aucun droit d'administration, et limité à deux connexions simultanées. Il reçoit ensuite le rôle de diagnostic.
 
@@ -190,8 +188,6 @@ WHERE oid = 'diagnostic_prestataire.etat_tables'::regclass;
 
 Aucune entrée ne commence par `=`, ce qui serait la notation de `PUBLIC`. Les retraits de droits de l'étape 6 ont donc bien fonctionné : seuls `nova_admin` et le rôle de diagnostic ont accès au schéma et à la vue.
 
-### Mot de passe
-
 Le mot de passe n'apparaît dans aucun script. Je l'ai défini dans un terminal `psql` administrateur, avec la commande `\password`, qui demande la saisie deux fois sans l'afficher et envoie au serveur une empreinte déjà calculée :
 
 ```bash
@@ -246,7 +242,7 @@ L'historique des requêtes de pgAdmin garde la trace de cette exécution, avec s
 
 Ces journaux peuvent contenir le texte des requêtes, donc parfois des données sensibles. Leur consultation et leur conservation doivent être maîtrisées. Ce réglage de laboratoire ne remplace pas un vrai système d'audit protégé contre la modification.
 
-## Étape 9 : le mot de passe est-il vraiment contrôlé ?
+## Étape 9 : contrôle réel du mot de passe
 
 Dans le terminal PRESTATAIRE B, j'ai lancé une connexion TCP avec `-h postgres`, en tapant volontairement un mauvais mot de passe.
 
@@ -390,9 +386,7 @@ WHERE rolname = 'presta_lea_martin';
 
 ![Mot de passe expiré](captures/tp7_13_mot_de_passe_expire.jpg)
 
-### Nouvelle connexion après l'expiration
-
-Dans PRESTATAIRE B, avec le bon mot de passe cette fois :
+J'ai ensuite tenté une nouvelle connexion dans PRESTATAIRE B, avec le bon mot de passe cette fois :
 
 ![Nouvelle connexion refusée après expiration](captures/tp7_14_nouvelle_connexion_expiree.png)
 
@@ -403,9 +397,7 @@ FATAL:  password authentication failed for user "presta_lea_martin"
 DETAIL:  User "presta_lea_martin" has an expired password.
 ```
 
-### Session déjà ouverte
-
-J'avais fermé la session A par erreur avant ce test. Comme le mot de passe était expiré, je ne pouvais plus la rouvrir. J'ai donc redonné 5 minutes de validité au compte depuis le terminal administrateur, rouvert la session A (PID 5541), puis fait expirer le mot de passe immédiatement :
+Il restait à tester la session déjà ouverte. J'avais fermé la session A par erreur avant ce test. Comme le mot de passe était expiré, je ne pouvais plus la rouvrir. J'ai donc redonné 5 minutes de validité au compte depuis le terminal administrateur, rouvert la session A (PID 5541), puis fait expirer le mot de passe immédiatement :
 
 ```sql
 ALTER ROLE presta_lea_martin
@@ -424,7 +416,7 @@ L'expiration n'est vérifiée qu'au moment de l'authentification. Une session d�
 
 ## Étape 13 : désactivation, puis fermeture des sessions
 
-### Désactiver les nouvelles connexions
+J'ai d'abord bloqué les nouvelles connexions :
 
 ```sql
 ALTER ROLE presta_lea_martin
@@ -442,9 +434,7 @@ Cette commande interdit les nouvelles connexions et supprime l'empreinte du mot 
 
 `NOLOGIN` ne ferme pas les connexions existantes, il empêche seulement d'en ouvrir de nouvelles.
 
-### Fermer explicitement les sessions
-
-Je n'ai terminé que les sessions de ce compte, en excluant la mienne par précaution. Le second argument de `pg_terminate_backend` fait attendre jusqu'à 5 secondes la fin réelle de la session, au lieu de seulement envoyer le signal.
+Il faut donc fermer la session explicitement. Je n'ai terminé que les sessions de ce compte, en excluant la mienne par précaution. Le second argument de `pg_terminate_backend` fait attendre jusqu'à 5 secondes la fin réelle de la session, au lieu de seulement envoyer le signal.
 
 ```sql
 SELECT

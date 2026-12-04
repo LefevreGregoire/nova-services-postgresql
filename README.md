@@ -23,7 +23,7 @@ Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose. Le SQL a été e
 └── TPx-…/
     ├── README.md             # compte rendu du TP
     ├── sql/                  # scripts SQL livrés (sans mot de passe)
-    ├── captures/             # captures pgAdmin (tpx_NN_….jpg)
+    ├── captures/             # captures pgAdmin (tpx_NN_….jpg) et terminal (.png, TP7)
     └── preuves/              # sorties terminal (Docker, pg_dump, journaux…)
 ```
 
