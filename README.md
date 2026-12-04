@@ -1,8 +1,8 @@
-# Nova Services : Administration PostgreSQL (TP1 à TP5)
+# Nova Services : Administration PostgreSQL
 
 Travaux pratiques d'administration PostgreSQL réalisés sur la base fictive `nova_services` de l'entreprise Nova Services.
 
-Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose. Tout le SQL a été exécuté dans le Query Tool de pgAdmin, et chaque étape est prouvée par une capture.
+Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose. Le SQL a été exécuté dans le Query Tool de pgAdmin (et dans des terminaux `psql` pour le TP7), et chaque étape est prouvée par une capture.
 
 | TP | Sujet | Compte rendu |
 |---|---|---|
@@ -11,6 +11,7 @@ Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose. Tout le SQL a é
 | 3 | Sauvegarder, restaurer et préparer la reprise | [TP3-sauvegarde-et-restauration](TP3-sauvegarde-et-restauration/README.md) |
 | 4 | Optimiser les requêtes et organiser le stockage | [TP4-optimisation-et-stockage](TP4-optimisation-et-stockage/README.md) |
 | 5 | Superviser PostgreSQL et traiter un incident | [TP5-supervision-et-incident](TP5-supervision-et-incident/README.md) |
+| 7 | Accorder un accès temporaire à un prestataire | [TP7-acces-temporaire-prestataire](TP7-acces-temporaire-prestataire/README.md) |
 
 ## Arborescence
 
@@ -43,3 +44,4 @@ Ordre des scripts :
 2. `TP1-…/sql/02_donnees.sql`
 3. `TP2-…/sql/04_roles_permissions.sql` (les mots de passe des comptes se définissent séparément)
 4. `TP5-…/sql/05_supervision.sql`
+5. `TP7-…/sql/07_acces_prestataire.sql` (le mot de passe du prestataire se définit séparément avec `\password`)

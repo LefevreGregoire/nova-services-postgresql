@@ -1,0 +1,25 @@
+2026-12-04 10:14:38.961 UTC [3928] FATAL:  password authentication failed for user "presta_lea_martin"
+2026-12-04 10:14:38.961 UTC [3928] DETAIL:  Connection matched file "/var/lib/postgresql/data/pg_hba.conf" line 128: "host all all all scram-sha-256"
+2026-12-04 10:16:58.663 UTC [4053] LOG:  statement: SET application_name = 'tp11_prestataire_a';
+2026-12-04 10:17:05.681 UTC [4053] LOG:  statement: SELECT session_user, current_user, current_database(), pg_backend_pid(), clock_timestamp();
+2026-12-04 10:17:12.770 UTC [4053] LOG:  statement: SELECT * FROM diagnostic_prestataire.etat_tables;
+2026-12-04 10:18:20.187 UTC [4053] LOG:  statement: SELECT * FROM ventes.clients LIMIT 1;
+2026-12-04 10:18:20.187 UTC [4053] ERROR:  permission denied for schema ventes at character 15
+2026-12-04 10:18:20.187 UTC [4053] STATEMENT:  SELECT * FROM ventes.clients LIMIT 1;
+2026-12-04 10:18:26.813 UTC [4053] LOG:  statement: UPDATE ventes.produits SET stock = stock WHERE false;
+2026-12-04 10:18:26.813 UTC [4053] ERROR:  permission denied for schema ventes at character 8
+2026-12-04 10:18:26.813 UTC [4053] STATEMENT:  UPDATE ventes.produits SET stock = stock WHERE false;
+2026-12-04 10:18:34.361 UTC [4053] LOG:  statement: CREATE TABLE diagnostic_prestataire.test_intervention (id integer);
+2026-12-04 10:18:34.361 UTC [4053] ERROR:  permission denied for schema diagnostic_prestataire at character 14
+2026-12-04 10:18:34.361 UTC [4053] STATEMENT:  CREATE TABLE diagnostic_prestataire.test_intervention (id integer);
+2026-12-04 10:27:24.146 UTC [5209] FATAL:  password authentication failed for user "presta_lea_martin"
+2026-12-04 10:27:24.146 UTC [5209] DETAIL:  User "presta_lea_martin" has an expired password.
+2026-12-04 10:30:39.651 UTC [5541] LOG:  statement: SET application_name = 'tp11_prestataire_a';
+2026-12-04 10:32:20.867 UTC [5541] LOG:  statement: SELECT current_user, pg_backend_pid(), clock_timestamp();
+2026-12-04 10:32:27.053 UTC [5541] LOG:  statement: SELECT * FROM diagnostic_prestataire.etat_tables;
+2026-12-04 10:34:38.969 UTC [5541] LOG:  statement: SELECT current_user, pg_backend_pid(), clock_timestamp();
+2026-12-04 10:35:21.879 UTC [5541] FATAL:  terminating connection due to administrator command
+2026-12-04 10:36:45.390 UTC [6156] FATAL:  password authentication failed for user "presta_lea_martin"
+2026-12-04 10:36:45.390 UTC [6156] DETAIL:  User "presta_lea_martin" has no password assigned.
+2026-12-04 10:38:07.350 UTC [6297] FATAL:  password authentication failed for user "presta_lea_martin"
+2026-12-04 10:38:07.350 UTC [6297] DETAIL:  User "presta_lea_martin" has no password assigned.
