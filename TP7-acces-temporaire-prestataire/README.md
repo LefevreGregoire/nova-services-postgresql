@@ -93,6 +93,8 @@ REVOKE ALL
 
 ![Création du schéma et de la vue](captures/tp7_03_schema_vue_creation.jpg)
 
+Le script est plus long que l'éditeur, donc la capture n'en montre que le début. Le message `REVOKE` correspond à la dernière instruction, le retrait des droits de `PUBLIC` sur la vue : tout le script s'est exécuté sans erreur. Les droits obtenus sont vérifiés plus bas, à l'étape 7.
+
 En lisant la vue en administrateur, j'obtiens une ligne par table du schéma `ventes`. On y voit le nom de la table, une estimation du nombre de lignes vivantes et mortes, et les dates de maintenance. Aucune donnée client n'y apparaît : pas de nom, d'adresse ni d'e-mail.
 
 ![Lecture de la vue de diagnostic en administrateur](captures/tp7_04_vue_diagnostic_admin.jpg)
@@ -153,12 +155,40 @@ GRANT nova_diagnostic_temp TO presta_lea_martin;
 
 ![Création des rôles](captures/tp7_05_roles_creation.jpg)
 
+Là aussi, la fin du script est hors de l'éditeur. Le message `GRANT ROLE` correspond à la dernière instruction, l'attribution du rôle de diagnostic au compte.
+
 ![Vérification des deux rôles](captures/tp7_06_roles_verification.jpg)
 
 | Rôle | `rolcanlogin` | `rolconnlimit` | Membre de | Fonction |
 |---|---|---|---|---|
 | `nova_diagnostic_temp` | false | -1 | aucun | regroupe les permissions |
 | `presta_lea_martin` | false | 2 | `nova_diagnostic_temp` | identifie la personne qui se connecte |
+
+J'ai aussi relu les listes de droits (ACL) de la base, du schéma et de la vue. Ces droits n'ont pas changé pendant le TP, puisque la révocation porte sur le compte et pas sur le rôle de diagnostic.
+
+```sql
+SELECT 'base' AS objet, datname AS nom, datacl::text AS droits
+FROM pg_database
+WHERE datname = 'nova_services'
+UNION ALL
+SELECT 'schema', nspname, nspacl::text
+FROM pg_namespace
+WHERE nspname = 'diagnostic_prestataire'
+UNION ALL
+SELECT 'vue', relname, relacl::text
+FROM pg_class
+WHERE oid = 'diagnostic_prestataire.etat_tables'::regclass;
+```
+
+![Droits sur la base, le schéma et la vue](captures/tp7_05b_droits_objets_diagnostic.jpg)
+
+| Objet | Droit de `nova_diagnostic_temp` | Signification |
+|---|---|---|
+| base `nova_services` | `c` | `CONNECT` |
+| schéma `diagnostic_prestataire` | `U` | `USAGE`, sans `C` (`CREATE`) |
+| vue `etat_tables` | `r` | `SELECT` seulement |
+
+Aucune entrée ne commence par `=`, ce qui serait la notation de `PUBLIC`. Les retraits de droits de l'étape 6 ont donc bien fonctionné : seuls `nova_admin` et le rôle de diagnostic ont accès au schéma et à la vue.
 
 ### Mot de passe
 
@@ -209,6 +239,10 @@ Vérification après l'activation :
 | `rolconfig` | `{log_statement=all}` |
 
 L'échéance se situe bien environ 10 minutes après l'heure du serveur.
+
+L'historique des requêtes de pgAdmin garde la trace de cette exécution, avec son heure (11:13:26 en heure locale, soit 10:13:26 UTC) et son résultat. On y voit aussi toute la suite du TP, jusqu'au `DROP ROLE`.
+
+![Activation du compte dans l'historique de pgAdmin](captures/tp7_06b_activation_10_minutes.jpg)
 
 Ces journaux peuvent contenir le texte des requêtes, donc parfois des données sensibles. Leur consultation et leur conservation doivent être maîtrisées. Ce réglage de laboratoire ne remplace pas un vrai système d'audit protégé contre la modification.
 
@@ -333,6 +367,8 @@ BEGIN
 END
 $$;
 ```
+
+![Réduction de l'échéance à 2 minutes dans l'historique de pgAdmin](captures/tp7_11b_reduction_2_minutes.jpg)
 
 Puis j'ai suivi le temps restant avec l'horloge du serveur :
 
@@ -554,7 +590,7 @@ Le script correspondant est `sql/07_revocation.sql`, et la suppression est dans 
 
 J'ai fermé la session A par erreur avant de tester l'étape 12.2. Comme le mot de passe avait déjà expiré, je ne pouvais plus la rouvrir. J'ai redonné 5 minutes de validité au compte depuis le terminal administrateur, rouvert la session, puis fait expirer le mot de passe immédiatement avec `VALID UNTIL '-infinity'`. Cette erreur m'a fait comprendre qu'une échéance n'est jamais définitive : un administrateur peut la repousser à tout moment, ce qui est une raison de plus pour finir par `NOLOGIN`, le retrait des droits et une vérification.
 
-L'onglet Query Tool de pgAdmin est devenu vide deux fois pendant le TP. J'ai vérifié en ligne de commande que les commandes avaient bien été appliquées, puis j'ai ouvert un nouvel onglet Query Tool sur `nova_services` pour continuer.
+L'onglet Query Tool de pgAdmin est devenu vide deux fois pendant le TP, juste après l'activation du compte et après la réduction de l'échéance. Les résultats de ces deux requêtes ne sont donc pas sur une capture. J'ai vérifié en ligne de commande que les commandes avaient bien été appliquées (c'est de là que vient le tableau de l'étape 8), puis j'ai ouvert un nouvel onglet Query Tool sur `nova_services` pour continuer. Pour garder une preuve de ces exécutions, j'ai utilisé l'onglet Query History de pgAdmin, qui conserve chaque requête avec son heure et son résultat (`tp7_06b` et `tp7_11b`).
 
 Pour retrouver les actions du prestataire dans les journaux, je n'ai pas pu filtrer sur le nom du compte, car le format par défaut des lignes ne l'affiche pas. J'ai filtré sur les PID relevés dans `pg_stat_activity` et dans les messages d'erreur. Pour un vrai suivi, il faudrait ajouter `%u` (utilisateur) et `%a` (application) dans `log_line_prefix`.
 
