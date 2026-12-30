@@ -1,0 +1,24 @@
+Nettoyage et arrêt de la supervision (heures UTC)
+
+$ date -u
+Fri Dec  4 15:27:30 UTC 2026
+$ dc exec postgres rm -f /tmp/tp6-charge.sql
+$ dc exec postgres ls /tmp
+$ dc stop grafana prometheus postgres-exporter
+ Container nova-services-db-postgres-exporter-1  Stopping
+ Container nova-services-db-grafana-1  Stopping
+ Container nova-services-db-postgres-exporter-1  Stopped
+ Container nova-services-db-grafana-1  Stopped
+ Container nova-services-db-prometheus-1  Stopping
+ Container nova-services-db-prometheus-1  Stopped
+$ dc ps
+SERVICE    STATUS
+pgadmin    Up 6 hours
+postgres   Up 6 hours (healthy)
+$ docker volume ls --filter name=nova-services-db
+DRIVER    VOLUME NAME
+local     nova-services-db_grafana_data
+local     nova-services-db_pgadmin_data
+local     nova-services-db_postgres_data
+local     nova-services-db_postgres_tablespace
+local     nova-services-db_prometheus_data

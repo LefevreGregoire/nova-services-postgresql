@@ -1,0 +1,77 @@
+Mini-défi : attente de verrou entre deux sessions (heures UTC)
+
+Session A
+SET application_name = 'tp6_session_A';
+SET
+BEGIN;
+BEGIN
+UPDATE ventes.produits SET stock = stock + 1 WHERE id = 1;
+UPDATE 1
+SELECT now() AS debut_A, stock FROM ventes.produits WHERE id = 1;
+            debut_a            | stock 
+-------------------------------+-------
+ 2026-12-04 15:24:09.762218+00 |    41
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+SELECT now() AS fin_A;
+             fin_a             
+-------------------------------
+ 2026-12-04 15:26:39.548006+00
+(1 row)
+
+
+Session B
+SET application_name = 'tp6_session_B';
+SET
+BEGIN;
+BEGIN
+SELECT now() AS debut_B;
+            debut_b            
+-------------------------------
+ 2026-12-04 15:24:12.768007+00
+(1 row)
+
+UPDATE ventes.produits SET stock = stock + 1 WHERE id = 1;
+UPDATE 1
+SELECT now() AS fin_attente_B, stock FROM ventes.produits WHERE id = 1;
+         fin_attente_b         | stock 
+-------------------------------+-------
+ 2026-12-04 15:24:12.768007+00 |    41
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+SELECT stock AS stock_final FROM ventes.produits WHERE id = 1;
+ stock_final 
+-------------
+          40
+(1 row)
+
+
+Observation pendant l'attente
+$ date -u
+Fri Dec  4 15:24:22 UTC 2026
+
+$ docker stats --no-stream nova-services-db-postgres-1
+CONTAINER ID   NAME                          CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O       PIDS
+1ef93fac59d0   nova-services-db-postgres-1   0.00%     86.52MiB / 30.13GiB   0.28%     1.84MB / 9.24MB   50.9MB / 19MB   17
+
+$ psql : sessions A et B
+  pid  | application_name |        state        | wait_event_type |  wait_event   | bloquee_par | duree_transaction |                           requete                            
+-------+------------------+---------------------+-----------------+---------------+-------------+-------------------+--------------------------------------------------------------
+ 30506 | tp6_session_A    | idle in transaction | Client          | ClientRead    | {}          | 00:00:14.124484   | SELECT now() AS debut_A, stock FROM ventes.produits WHERE id
+ 30513 | tp6_session_B    | active              | Lock            | transactionid | {30506}     | 00:00:11.118695   | UPDATE ventes.produits SET stock = stock + 1 WHERE id = 1;
+(2 rows)
+
+pg_stat_database_numbackends{datname="nova_services"} ['9']
+pg_stat_database_deadlocks{datname="nova_services"} ['0']
+
+CPU du conteneur pendant l'attente
+15:25:35 7.55% 86.53MiB / 30.13GiB
+15:25:41 7.56% 86.53MiB / 30.13GiB
+15:25:46 0.00% 86.53MiB / 30.13GiB
+15:25:52 0.00% 86.53MiB / 30.13GiB
+15:25:57 0.00% 86.53MiB / 30.13GiB
+15:26:03 0.75% 86.53MiB / 30.13GiB

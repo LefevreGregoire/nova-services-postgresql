@@ -1,0 +1,21 @@
+Arrêt et redémarrage de postgres-exporter (heures UTC)
+
+$ date -u
+Fri Dec  4 15:18:33 UTC 2026
+$ dc stop postgres-exporter
+ Container nova-services-db-postgres-exporter-1  Stopping
+ Container nova-services-db-postgres-exporter-1  Stopped
+$ date -u
+Fri Dec  4 15:20:07 UTC 2026
+$ dc start postgres-exporter
+ Container nova-services-db-postgres-1  Waiting
+ Container nova-services-db-postgres-1  Healthy
+ Container nova-services-db-postgres-exporter-1  Starting
+ Container nova-services-db-postgres-exporter-1  Started
+
+État de l'alerte relevé avec l'API de Prometheus (/api/v1/alerts) :
+15:18:49  ExporterPostgreSQLIndisponible passe en pending (activeAt 15:18:49)
+15:19:52  ExporterPostgreSQLIndisponible passe en firing
+15:20:07  dc start postgres-exporter
+15:20:23  up{job="postgres"} revient à 1
+15:20:48  plus aucune alerte active
