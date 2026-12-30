@@ -2,7 +2,7 @@
 
 Travaux pratiques d'administration PostgreSQL réalisés sur la base fictive `nova_services` de l'entreprise Nova Services.
 
-Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose, avec Prometheus, Grafana et postgres-exporter pour la supervision du TP6. Le SQL a été exécuté dans le Query Tool de pgAdmin (et dans des terminaux `psql` pour les TP6 et TP7), et chaque étape est prouvée par une capture.
+Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose, avec Prometheus, Grafana et postgres-exporter pour la supervision du TP6. Le SQL a été exécuté dans le Query Tool de pgAdmin (et dans des terminaux `psql` pour les TP6, TP7 et TP8), et chaque étape est prouvée par une capture.
 
 | TP | Sujet | Compte rendu |
 |---|---|---|
@@ -13,6 +13,7 @@ Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose, avec Prometheus,
 | 5 | Superviser PostgreSQL et traiter un incident | [TP5-supervision-et-incident](TP5-supervision-et-incident/README.md) |
 | 6 | Superviser Nova Services avec Prometheus et Grafana | [TP6-supervision-prometheus-grafana](TP6-supervision-prometheus-grafana/README.md) |
 | 7 | Accorder un accès temporaire à un prestataire | [TP7-acces-temporaire-prestataire](TP7-acces-temporaire-prestataire/README.md) |
+| 8 | Séparer les données par agence avec la Row-Level Security | [TP8-rls-donnees-par-agence](TP8-rls-donnees-par-agence/README.md) |
 
 ## Arborescence
 
@@ -26,7 +27,7 @@ Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose, avec Prometheus,
 └── TPx-…/
     ├── README.md             # compte rendu du TP
     ├── sql/                  # scripts SQL livrés (sans mot de passe)
-    ├── captures/             # captures pgAdmin, Prometheus et Grafana (tpx_NN_….jpg) et terminal (.png, TP6 et TP7)
+    ├── captures/             # captures pgAdmin, Prometheus et Grafana (tpx_NN_….jpg) et terminal (.png, TP6 à TP8)
     └── preuves/              # sorties terminal (Docker, pg_dump, journaux…)
 ```
 
@@ -57,3 +58,6 @@ Ordre des scripts :
 4. `TP5-…/sql/05_supervision.sql`
 5. `TP6-…/sql/06_compte_exporter.sql` (le mot de passe de `nova_exporter` se définit séparément avec `\password`, et doit correspondre à `POSTGRES_EXPORTER_PASSWORD` dans `.env`)
 6. `TP7-…/sql/07_acces_prestataire.sql` (le mot de passe du prestataire se définit séparément avec `\password`)
+7. `TP8-…/sql/08_structure_donnees.sql`
+8. `TP8-…/sql/08_roles_permissions.sql` (les mots de passe des trois commerciaux se définissent séparément avec `\password`)
+9. `TP8-…/sql/08_politiques_rls.sql`

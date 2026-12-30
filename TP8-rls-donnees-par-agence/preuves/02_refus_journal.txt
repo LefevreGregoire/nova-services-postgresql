@@ -1,0 +1,10 @@
+Refus enregistrés dans le journal de PostgreSQL pour la session d'Alice (heures UTC)
+
+2026-12-30 09:16:05.393 UTC [4801] ERROR:  new row violates row-level security policy for table "clients"
+2026-12-30 09:16:05.393 UTC [4801] STATEMENT:  INSERT INTO atelier_rls.clients (agence_id, nom, email) VALUES (2, 'Client interdit', 'interdit@example.test');
+2026-12-30 09:16:26.355 UTC [4801] ERROR:  new row violates row-level security policy for table "clients"
+2026-12-30 09:16:26.355 UTC [4801] STATEMENT:  UPDATE atelier_rls.clients SET agence_id = 2 WHERE nom = 'Client Bordeaux A' RETURNING id, agence_id, nom;
+2026-12-30 09:16:44.090 UTC [4801] ERROR:  permission denied for table affectations
+2026-12-30 09:16:44.090 UTC [4801] STATEMENT:  UPDATE atelier_rls.affectations SET agence_id = 2 WHERE utilisateur = current_user;
+2026-12-30 09:19:18.145 UTC [4801] ERROR:  new row violates row-level security policy for table "clients"
+2026-12-30 09:19:18.145 UTC [4801] STATEMENT:  INSERT INTO atelier_rls.clients (agence_id, nom, email) VALUES (1, 'Client sans affectation', 'sans.affectation@example.test');

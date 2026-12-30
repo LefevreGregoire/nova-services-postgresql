@@ -1,0 +1,41 @@
+Politiques RLS du schéma atelier_rls (affichage étendu, conditions complètes)
+
+$ docker compose exec -T postgres psql -X -x -U nova_admin -d nova_services
+SELECT tablename, policyname, roles, cmd, qual AS condition_using, with_check AS condition_with_check FROM pg_policies WHERE schemaname = 'atelier_rls' ORDER BY tablename, policyname;
+-[ RECORD 1 ]--------+---------------------------------------------------------------------------------
+tablename            | affectations
+policyname           | affectation_personnelle
+roles                | {rls_commercial}
+cmd                  | SELECT
+condition_using      | (utilisateur = CURRENT_USER)
+condition_with_check | 
+-[ RECORD 2 ]--------+---------------------------------------------------------------------------------
+tablename            | clients
+policyname           | clients_insertion_agence
+roles                | {rls_commercial}
+cmd                  | INSERT
+condition_using      | 
+condition_with_check | (EXISTS ( SELECT 1                                                              +
+                     |    FROM atelier_rls.affectations a                                              +
+                     |   WHERE ((a.utilisateur = CURRENT_USER) AND (a.agence_id = clients.agence_id))))
+-[ RECORD 3 ]--------+---------------------------------------------------------------------------------
+tablename            | clients
+policyname           | clients_lecture_agence
+roles                | {rls_commercial}
+cmd                  | SELECT
+condition_using      | (EXISTS ( SELECT 1                                                              +
+                     |    FROM atelier_rls.affectations a                                              +
+                     |   WHERE ((a.utilisateur = CURRENT_USER) AND (a.agence_id = clients.agence_id))))
+condition_with_check | 
+-[ RECORD 4 ]--------+---------------------------------------------------------------------------------
+tablename            | clients
+policyname           | clients_modification_agence
+roles                | {rls_commercial}
+cmd                  | UPDATE
+condition_using      | (EXISTS ( SELECT 1                                                              +
+                     |    FROM atelier_rls.affectations a                                              +
+                     |   WHERE ((a.utilisateur = CURRENT_USER) AND (a.agence_id = clients.agence_id))))
+condition_with_check | (EXISTS ( SELECT 1                                                              +
+                     |    FROM atelier_rls.affectations a                                              +
+                     |   WHERE ((a.utilisateur = CURRENT_USER) AND (a.agence_id = clients.agence_id))))
+
