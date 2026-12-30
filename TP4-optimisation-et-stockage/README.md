@@ -38,6 +38,10 @@ FROM atelier_perf.commandes
 WHERE client_id = 42;
 ```
 
+J'ai refait cette série de mesures en repartant de l'état initial. J'ai donc supprimé les deux index créés lors de mes premiers essais, puis relancé `ANALYZE` pour que la mesure de départ se fasse bien sans index.
+
+![Suppression des index avant la mesure de départ](captures/tp4_02a_suppression_index_etat_initial.jpg)
+
 Sans index, PostgreSQL lit toute la table en parallèle et écarte presque toutes les lignes avec un filtre :
 
 ```

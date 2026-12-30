@@ -67,7 +67,7 @@ ALTER ROLE nova_exporter
 SET search_path = pg_catalog;
 ```
 
-Résultat : `DO`, `GRANT`, `GRANT ROLE` puis `ALTER ROLE`. La commande `\drg nova_exporter` confirme que le compte est membre de `pg_monitor`. Ce rôle prédéfini donne accès aux vues de statistiques et aux paramètres du serveur sans être superutilisateur. Le compte reste quand même réservé à la supervision, car il voit l'activité de toutes les sessions.
+Le script s'est exécuté sans erreur (`DO`, `GRANT`, `GRANT ROLE` puis `ALTER ROLE`). La commande `\drg nova_exporter` confirme que le compte est membre de `pg_monitor`. Ce rôle prédéfini donne accès aux vues de statistiques et aux paramètres du serveur sans être superutilisateur. Le compte reste quand même réservé à la supervision, car il voit l'activité de toutes les sessions.
 
 Le `search_path` réduit à `pg_catalog` évite que le compte utilise par erreur un objet créé dans un autre schéma avec le même nom qu'une vue système.
 
@@ -352,7 +352,7 @@ Le panneau Transactions du modèle utilise `irate()`, qui ne regarde que les deu
 
 ![Dashboard importé : cache et fichiers temporaires](captures/tp6_30_dashboard_importe_cache_temp.jpg)
 
-Indicateur supplémentaire : le panneau « Temp File (Bytes) ». Il calcule `irate(pg_stat_database_temp_bytes[5m])`, c'est-à-dire le volume écrit chaque seconde dans des fichiers temporaires. Pendant la charge, il monte à environ 192 MiB par seconde. La requête de charge ne lit aucune table, mais `generate_series(1, 200000)` produit 200 000 lignes qui sont stockées avant d'être additionnées. Ce stockage dépasse `work_mem`, réglé à 4 Mo, et PostgreSQL l'écrit donc sur disque. `pg_stat_database` le confirme : `temp_files` vaut 8 855, du même ordre que le nombre de requêtes des deux tests (4 496 dans le premier). Sur une vraie application, une valeur élevée ici indique des tris ou des agrégations trop gros pour la mémoire, et c'est un signe qu'il faut revoir la requête ou augmenter `work_mem` pour cette requête.
+Comme indicateur supplémentaire, j'ai choisi le panneau « Temp File (Bytes) ». Il calcule `irate(pg_stat_database_temp_bytes[5m])`, c'est-à-dire le volume écrit chaque seconde dans des fichiers temporaires. Pendant la charge, il monte à environ 192 MiB par seconde. La requête de charge ne lit aucune table, mais `generate_series(1, 200000)` produit 200 000 lignes qui sont stockées avant d'être additionnées. Ce stockage dépasse `work_mem`, réglé à 4 Mo, et PostgreSQL l'écrit donc sur disque. `pg_stat_database` le confirme : `temp_files` vaut 8 855, du même ordre que le nombre de requêtes des deux tests (4 496 dans le premier). Sur une vraie application, une valeur élevée ici indique des tris ou des agrégations trop gros pour la mémoire, et c'est un signe qu'il faut revoir la requête ou augmenter `work_mem` pour cette requête.
 
 Le panneau « Cache Hit Rate », lui, montre qu'environ 96 % des blocs lus sont trouvés dans le cache de PostgreSQL. Les 4 % restants ont dû être demandés au système, qui les lit sur le disque ou dans son propre cache.
 

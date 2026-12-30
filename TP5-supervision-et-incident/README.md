@@ -77,6 +77,8 @@ Au départ, A et B sont `idle` : elles attendent une commande. La seule session 
 
 ## Étape 5 : disponibilité
 
+J'ai testé la disponibilité du serveur avec `pg_isready` (`preuves/01_disponibilite_pg_isready.txt`) :
+
 ```
 $ docker compose exec -T postgres pg_isready -h 127.0.0.1 -U nova_monitor -d nova_services
 127.0.0.1:5432 - accepting connections

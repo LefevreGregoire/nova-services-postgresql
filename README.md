@@ -26,7 +26,7 @@ Environnement : PostgreSQL 17 et pgAdmin 4 sous Docker Compose, avec Prometheus,
 └── TPx-…/
     ├── README.md             # compte rendu du TP
     ├── sql/                  # scripts SQL livrés (sans mot de passe)
-    ├── captures/             # captures pgAdmin, Prometheus et Grafana (.jpg) et terminal (.png, TP6 et TP7)
+    ├── captures/             # captures pgAdmin, Prometheus et Grafana (tpx_NN_….jpg) et terminal (.png, TP6 et TP7)
     └── preuves/              # sorties terminal (Docker, pg_dump, journaux…)
 ```
 
