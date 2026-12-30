@@ -350,8 +350,6 @@ Un accès interdit ne donne pas toujours le même résultat, et la réponse indi
 
 Lors du premier test avec Bob, j'ai collé la commande de connexion une deuxième fois dans `psql`, juste avant mes requêtes. PostgreSQL a pris le tout pour une seule instruction et a répondu `syntax error at or near "docker"`. Le `SELECT current_user` n'a donc pas été exécuté. La liste des clients était correcte, mais il manquait la preuve de l'identité. J'ai refait la connexion et le test après le bonus, et c'est cette capture qui est dans le compte rendu.
 
-Pour Chloé, mes deux premières connexions ont été refusées avec `password authentication failed`, et la troisième a réussi. Cela confirme au passage que le mot de passe est bien vérifié quand la connexion passe par `-h postgres`.
-
 ## État en fin de TP
 
 Le schéma `atelier_rls` contient 3 agences, 7 clients et 3 affectations. La RLS est active sur `clients` et `affectations`, avec quatre politiques. L'affectation d'Alice est rétablie. Le rôle `rls_commercial` et les trois comptes des commerciaux sont conservés. Les tables du schéma `ventes` n'ont pas été modifiées.
